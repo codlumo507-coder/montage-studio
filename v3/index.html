@@ -275,6 +275,48 @@ body{overflow:hidden}
 .keys-det .keys{border:0;max-height:170px;overflow-y:auto;padding:6px 0 0;display:grid;gap:4px;font-size:11.5px}
 .insp-body{scrollbar-width:thin;scrollbar-color:#2b3a55 transparent}
 
+/* ================= Stage A: Premiere-like shell (colours sampled from Khaled's Premiere 2025 screenshot) ================= */
+:root{
+  --bg:#1d1d1d; --panel:#1e1e1e; --panel2:#242424; --line:#303030; --line2:#4b4b4b;
+  --ink:#ffffff; --mut:#b0b0b0; --dim:#8d8d8d;
+  --acc:#4096f3; --acc2:#5fc2fe; --danger:#e35b5b; --blue:#4096f3;
+  --sel:#005cc8; --clip:#004b67;
+}
+body{background:#1d1d1d;color:#fff}
+.pane{border-radius:2px;border:1px solid #303030;background:#1e1e1e}
+.pane-h{background:#1e1e1e;border-bottom:1px solid #303030;color:#b0b0b0}
+.btn{border-radius:3px;border:1px solid #4b4b4b;background:#2a2a2a;color:#fff;font-weight:700}
+.btn:hover{background:#343434;border-color:#5a5a5a}
+.btn.primary{background:#4096f3;background-image:none;border-color:#4096f3;color:#08121e}
+.btn.primary:hover{background:#5fa8f7}
+.btn.ghost{background:transparent;border-color:#4b4b4b}
+.btn.auto{background:#3a2f52;border-color:#4b3a6b;color:#e8e0ff}
+.tool{border-radius:3px;border:1px solid #4b4b4b;background:#2a2a2a}
+.tool.active{background:#4096f3;border-color:#4096f3;color:#08121e}
+.track{background:#1d1d1d;border:0;border-top:1px solid #2b2b2b;border-radius:0;margin:0}
+.clip{border-radius:2px;border:1px solid #063345;background:#004b67}
+.clip.src{background:#004b67}
+.clip.broll{background:#3a2b52;border-color:#4b3a6b}
+.clip .t{color:#e8f6ff}
+.cap{background:#14432f;border-color:#1d6b4a}
+.statusbar{background:#1d1d1d;border-top:1px solid #303030}
+/* resizable shell */
+.nle{display:flex;flex-direction:column;gap:0;padding:6px;height:calc(100vh - 53px)}
+.top-row{display:flex;flex:1 1 auto;min-height:0;gap:0}
+.split{flex:0 0 auto;background:transparent;position:relative;z-index:6;touch-action:none}
+.split.v{width:7px;cursor:col-resize}
+.split.h{height:7px;cursor:row-resize}
+.split:hover,.split.on{background:#4096f355}
+.bin{width:var(--bin-w,300px);flex:0 0 auto;min-width:0}
+.inspector{width:var(--insp-w,320px);flex:0 0 auto;min-width:0}
+.monitor{flex:1 1 auto;min-width:220px}
+.tl-area{height:var(--tl-h,270px);flex:0 0 auto;min-height:120px}
+@media (max-width:860px){
+  .top-row{display:contents}
+  .split{display:none}
+  .bin,.inspector,.monitor,.tl-area{width:auto;height:auto;min-height:0}
+}
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -298,6 +340,7 @@ body{overflow:hidden}
 </header>
 
 <main class="nle">
+  <div class="top-row" id="top-row">
   <aside class="bin pane">
     <div class="pane-h">المشروع</div>
     <div class="bin-list" id="bin-list"><p class="hint">استورد فيديو عشان يظهر هنا.</p></div>
@@ -352,6 +395,7 @@ body{overflow:hidden}
     </div>
   </aside>
 
+  <div class="split v" data-split="bin" title="اسحب لتغيير عرض المشروع"></div>
   <section class="monitor pane">
     <div class="pane-h">المونيتور</div>
     <div class="canvas" id="canvas">
@@ -373,6 +417,7 @@ body{overflow:hidden}
     </div>
   </section>
 
+  <div class="split v" data-split="insp" title="اسحب لتغيير عرض الخصائص"></div>
   <aside class="inspector pane">
     <div class="pane-h">الخصائص</div>
     <div id="insp" class="insp-body"><p class="hint">اختار مقطع أو كابشن من التايملاين.</p></div>
@@ -386,6 +431,8 @@ body{overflow:hidden}
     </div>
   </aside>
 
+  </div>
+  <div class="split h" data-split="tl" title="اسحب لتغيير ارتفاع التايملاين"></div>
   <section class="tl-area pane">
     <div class="tl-head">
       <span class="lbl">التايملاين</span>
@@ -2372,6 +2419,68 @@ function mountInterchange() {
 }
 setTimeout(mountInterchange, 600);
 window.__V34 = { buildXMEML, buildFCPXML, buildEDL };
+
+
+/* ================= Stage A: resizable panels that remember their size ================= */
+(function shellResize() {
+  const root = document.documentElement;
+  const KEY = 'nle-layout-v1';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+  const apply = () => {
+    if (saved.bin) root.style.setProperty('--bin-w', saved.bin + 'px');
+    if (saved.insp) root.style.setProperty('--insp-w', saved.insp + 'px');
+    if (saved.tl) root.style.setProperty('--tl-h', saved.tl + 'px');
+  };
+  apply();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+  let d = null;
+  document.querySelectorAll('.split').forEach((sp) => {
+    sp.addEventListener('pointerdown', (e) => {
+      const bin = document.querySelector('.bin'), insp = document.querySelector('.inspector'), tl = document.querySelector('.tl-area');
+      d = {
+        kind: sp.dataset.split, x: e.clientX, y: e.clientY,
+        bw: bin.getBoundingClientRect().width,
+        iw: insp.getBoundingClientRect().width,
+        th: tl.getBoundingClientRect().height,
+      };
+      sp.classList.add('on');
+      try { sp.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    sp.addEventListener('dblclick', () => {
+      saved = {};
+      root.style.removeProperty('--bin-w');
+      root.style.removeProperty('--insp-w');
+      root.style.removeProperty('--tl-h');
+      save();
+    });
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!d) return;
+    if (d.kind === 'bin') {
+      const w = Math.max(200, Math.min(620, d.bw + (d.x - e.clientX)));
+      saved.bin = Math.round(w);
+      root.style.setProperty('--bin-w', Math.round(w) + 'px');
+    } else if (d.kind === 'insp') {
+      const w = Math.max(220, Math.min(700, d.iw + (e.clientX - d.x)));
+      saved.insp = Math.round(w);
+      root.style.setProperty('--insp-w', Math.round(w) + 'px');
+    } else if (d.kind === 'tl') {
+      const h = Math.max(140, Math.min(window.innerHeight - 260, d.th + (d.y - e.clientY)));
+      saved.tl = Math.round(h);
+      root.style.setProperty('--tl-h', Math.round(h) + 'px');
+    }
+    e.preventDefault();
+  }, { passive: false });
+  window.addEventListener('pointerup', () => {
+    if (d) {
+      d = null; save();
+      document.querySelectorAll('.split').forEach((s) => s.classList.remove('on'));
+    }
+  });
+  window.__shell = { get: () => ({ ...saved }) };
+})();
 
 </script>
 </body>
