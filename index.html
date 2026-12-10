@@ -432,9 +432,9 @@ async function analyse() {
         chunks = (out.chunks || []).map((c) => ({
           start: c.timestamp[0] == null ? 0 : c.timestamp[0],
           end: c.timestamp[1] == null ? meta.duration : c.timestamp[1],
-          text: (c.text || '').trim(),
+          text: cleanText(c.text),
         })).filter((c) => c.text && c.end > c.start);
-        if (!chunks.length && out.text) chunks = [{ start: 0, end: meta.duration, text: out.text.trim() }];
+        if (!chunks.length && out.text) chunks = [{ start: 0, end: meta.duration, text: cleanText(out.text) }];
       } catch (err) {
         console.warn(err);
         const w = step('التفريغ التلقائي مش اشتغل (' + ((err && err.message) || err) + ') — تقدر تكتب الكابشنز بنفسك');
@@ -471,6 +471,13 @@ function parseSilences(logs, total) {
   return out;
 }
 
+function cleanText(t) {
+  return String(t || '')
+    .replace(/^[\s\[\(]*\d{1,2}(?::\d{2})?\s*[\]\)]\s*/, '')
+    .replace(/^>>\s*/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 function isFiller(text) {
   const t = text.replace(/[.,،!?؟\s]/g, '');
   return /^(اه|آه|ايه|امم|اممم|يعني|طيب|بص|خلاص|اوكي|أوكي|ok|um|uh|mmm)+$/i.test(t);
