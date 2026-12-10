@@ -1147,22 +1147,49 @@ async function exportVideo() {
     s1.done(); bar(25);
 
     const s2 = step('بركّب الفيديو'); s2.active();
+    const srcIdx = new Map();
+    const metas = [];
+    for (let i = 0; i < S.sources.length; i++) {
+      status('بجهز الملف ' + (i + 1) + ' من ' + S.sources.length + ' للتصدير...');
+      const nm = 's' + i + '.mp4';
+      await eng.write(nm, await S.sources[i].file.arrayBuffer());
+      srcIdx.set(S.sources[i].id, i);
+      metas.push(await probe(nm));
+    }
     const F = [];
-    tl.forEach((c, i) => {
-      const d = c.dur.toFixed(3);
-      if (c.kind === 'broll') {
+    const segs = [];
+    let cursor = 0;
+    tl.forEach((c) => {
+      if (c.tl0 > cursor + 0.06) segs.push({ gap: true, dur: c.tl0 - cursor });
+      segs.push(c);
+      cursor = Math.max(cursor, c.tl1);
+    });
+    segs.forEach((c, i) => {
+      const d = (c.gap ? c.dur : c.dur).toFixed(3);
+      if (c.gap) {
+        F.push(`color=c=black:s=${W}x${H}:r=${fps}:d=${d},setsar=1[v${i}]`);
+        F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
+        return;
+      }
+      const si = c.srcId != null && srcIdx.has(c.srcId) ? srcIdx.get(c.srcId) : null;
+      if (si != null) {
+        F.push(`[${si}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${fps},trim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},setpts=PTS-STARTPTS[v${i}]`);
+        if (metas[si] && metas[si].hasAudio) F.push(`[${si}:a]atrim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`);
+        else F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
+      } else if (c.kind === 'broll') {
         const bi = brollIdx.get(c.url);
         F.push(`[${bi}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${fps},trim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},setpts=PTS-STARTPTS[v${i}]`);
         F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
       } else {
-        F.push(`[0:v]trim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},setpts=PTS-STARTPTS[v${i}]`);
-        if (S.media.hasAudio) F.push(`[0:a]atrim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`);
-        else F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
+        F.push(`[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${fps},trim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},setpts=PTS-STARTPTS[v${i}]`);
+        F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
       }
     });
-    F.push(tl.map((_, i) => `[v${i}][a${i}]`).join('') + `concat=n=${tl.length}:v=1:a=1[vc][ac]`);
+    const nSeg = segs.length;
+    F.push(segs.map((_, i) => `[v${i}][a${i}]`).join('') + `concat=n=${nSeg}:v=1:a=1[vc][ac]`);
     let v = '[vc]';
-    const base = 1 + brollUrls.length;
+    const nSrc = S.sources.length;
+    const base = nSrc + brollUrls.length;
     caps.forEach((c, i) => {
       const h = capH[i] || Math.round(H * 0.1);
       const margin = Math.round(H * 0.08);
@@ -1172,7 +1199,8 @@ async function exportVideo() {
     });
     F.push(`${v}format=yuv420p[vout]`);
     F.push(`[ac]anull[aout]`);
-    const args = ['-y', '-hide_banner', '-i', 'src.mp4'];
+    const args = ['-y', '-hide_banner'];
+    for (let i = 0; i < nSrc; i++) args.push('-i', 's' + i + '.mp4');
     brollUrls.forEach((_, i) => args.push('-i', `br${i}.mp4`));
     capNames.forEach((n) => args.push('-i', n));
     args.push('-filter_complex', F.join(';'), '-map', '[vout]', '-map', '[aout]',
