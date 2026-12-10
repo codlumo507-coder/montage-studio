@@ -1628,7 +1628,10 @@ async function exportVideo() {
         chain = `${fit},${tr},format=rgba`;
         if (kg && kg.dynS) chain += `,scale=w='iw*(${kg.s})':h='ih*(${kg.s})':eval=frame`;
         if (kg && kg.dynRot) chain += `,rotate=a='(${kg.rot})*PI/180':c=none:ow=iw:oh=ih`;
-        chain += rot + `,colorchannelmixer=aa=${op}`;
+        chain += rot;
+        const cfx = (!c.gap && window.__transChainFx) ? (window.__transChainFx(c.id) || '') : '';
+        if (cfx) chain += ',' + cfx;
+        chain += `,colorchannelmixer=aa=${op}`;
         if (kg && kg.fade) chain += `,fade=t=${kg.fade.type}:st=${kg.fade.st}:d=${kg.fade.d}:alpha=1`;
         if (si != null) {
           F.push(`[${si}:v]${chain}[fg${i}]`);
@@ -1699,27 +1702,46 @@ async function exportVideo() {
     const nSeg = segs.length;
     const trPlan = (window.__transExportPlan ? window.__transExportPlan(segs) : []) || [];
     const units = [];
+    const trFxList = [];
+    const accDur = () => units.reduce((s2, u) => s2 + u.dur, 0);
     let cur = nSeg ? { v: 'v0', a: 'a0', dur: segs[0].dur } : null;
     for (let j = 1; j < nSeg; j++) {
       const tr = trPlan.find((p) => p.i === j - 1);
       if (tr) {
         const td = Math.max(0.1, Math.min(tr.d, cur.dur * 0.9, segs[j].dur * 0.9));
         const toff = Math.max(0, cur.dur - td);
+        if (tr.overlay && window.__transOverlayPng) {
+          const cv = window.__transOverlayPng(tr.overlay, W, H);
+          if (cv) trFxList.push({ canvas: cv, winStart: accDur() + toff, d: td });
+        }
         F.push(`[${cur.v}]format=yuv420p,setsar=1[xfa${j}]`);
         F.push(`[v${j}]format=yuv420p,setsar=1[xfb${j}]`);
         F.push(`[xfa${j}][xfb${j}]xfade=transition=${tr.xf}:duration=${td.toFixed(3)}:offset=${toff.toFixed(3)}[xv${j}]`);
         F.push(`[${cur.a}][a${j}]acrossfade=d=${td.toFixed(3)}[xa${j}]`);
         cur = { v: `xv${j}`, a: `xa${j}`, dur: cur.dur + segs[j].dur - td };
       } else {
-        units.push([cur.v, cur.a]);
+        units.push({ v: cur.v, a: cur.a, dur: cur.dur });
         cur = { v: `v${j}`, a: `a${j}`, dur: segs[j].dur };
       }
     }
-    if (cur) units.push([cur.v, cur.a]);
-    F.push(units.map((u) => `[${u[0]}][${u[1]}]`).join('') + `concat=n=${units.length}:v=1:a=1[vc][ac]`);
+    if (cur) units.push({ v: cur.v, a: cur.a, dur: cur.dur });
+    F.push(units.map((u) => `[${u.v}][${u.a}]`).join('') + `concat=n=${units.length}:v=1:a=1[vc][ac]`);
     let v = '[vc]';
     const nSrc = S.sources.length;
     const base = nSrc + brollUrls.length;
+    const extraInputs = [];
+    for (let i = 0; i < trFxList.length; i++) {
+      const fx = trFxList[i];
+      const nm = 'tfx' + i + '.png';
+      const blob = await new Promise((r) => fx.canvas.toBlob(r, 'image/png'));
+      await eng.write(nm, await blob.arrayBuffer());
+      const idx = base + capNames.length + extraInputs.length;
+      extraInputs.push(nm);
+      const st = Math.max(0, fx.winStart), half = Math.max(0.05, fx.d / 2);
+      F.push(`[${idx}:v]format=rgba,fade=t=in:st=${st.toFixed(3)}:d=${half.toFixed(3)}:alpha=1,fade=t=out:st=${(st + half).toFixed(3)}:d=${half.toFixed(3)}:alpha=1[fxo${i}]`);
+      F.push(`${v}[fxo${i}]overlay=0:0:enable='between(t,${st.toFixed(3)},${(st + fx.d).toFixed(3)})'[vfx${i}]`);
+      v = `[vfx${i}]`;
+    }
     caps.forEach((c, i) => {
       const p = capPos[i] || { x: 0, y: Math.round(H * 0.8) };
       F.push(`${v}[${base + i}:v]overlay=x=${p.x}:y=${p.y}:enable='between(t,${c.t0.toFixed(2)},${c.t1.toFixed(2)})'[vo${i}]`);
@@ -1731,6 +1753,7 @@ async function exportVideo() {
     for (let i = 0; i < nSrc; i++) args.push('-i', 's' + i + '.mp4');
     brollUrls.forEach((_, i) => args.push('-i', `br${i}.mp4`));
     capNames.forEach((n) => args.push('-i', n));
+    extraInputs.forEach((n) => args.push('-i', n));
     try { window.__lastGraph = F.join(';'); window.__lastSegs = segs.map((c) => ({ dur: +c.dur.toFixed(3), tl0: +c.tl0.toFixed(3), tf: c.tf ? { s: +((c.tf.s == null ? 1 : c.tf.s)).toFixed(3), x: +(c.tf.x || 0).toFixed(3), y: +(c.tf.y || 0).toFixed(3) } : null, gap: !!c.gap })); } catch (e) {}
     args.push('-filter_complex', F.join(';'), '-map', '[vout]', '-map', '[aout]',
       '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '24', '-pix_fmt', 'yuv420p',
@@ -4773,6 +4796,13 @@ paintTimeline();
     { id: 'box', ar: 'مربع', xf: 'distance' },
     { id: 'split', ar: 'سبليت', xf: 'vertopen' },
     { id: 'diag', ar: 'قطري', xf: 'wipetl' },
+    /* tier 3: movement and light */
+    { id: 'zoom', ar: 'زوم', xf: 'zoomin' },
+    { id: 'spin', ar: 'لفة', xf: 'fade', fx: 'spin' },
+    { id: 'whip', ar: 'ويب', xf: 'slideleft' },
+    { id: 'flash', ar: 'فلاش', xf: 'fadewhite' },
+    { id: 'leak', ar: 'تسريب ضوء', xf: 'fade', ov: 'leak' },
+    { id: 'burn', ar: 'حرق فيلم', xf: 'fade', ov: 'burn' },
   ];
   const KIND = (id) => T.find((x) => x.id === id) || T[0];
   function trans() { if (!Array.isArray(S.trans)) S.trans = []; return S.trans; }
@@ -4858,10 +4888,52 @@ paintTimeline();
         segs.forEach((s, i) => { if (s.gap) return; if (s.id === j.a.id) iA = i; if (s.id === j.b.id && iB < 0) iB = i; });
         if (iA < 0 || iB < 0 || iB !== iA + 1) return;
         const d = Math.max(0.1, Math.min(x.dur || 0.6, j.a.dur, j.b.dur));
-        out.push({ i: iA, d, xf: KIND(x.kind).xf, kind: x.kind });
+        out.push({ i: iA, d, xf: KIND(x.kind).xf, kind: x.kind, clipId: x.clipId, fx: KIND(x.kind).fx || null, overlay: KIND(x.kind).ov || null });
       });
     } catch (e) {}
     return out;
+  };
+
+  /* filter appended to the incoming clip's own chain for effects that xfade cannot do */
+  window.__transChainFx = (clipId) => {
+    try {
+      const rec = trans().find((x) => x.clipId === clipId);
+      if (!rec || KIND(rec.kind).fx !== 'spin') return '';
+      const d = Math.max(0.2, Math.min(rec.dur || 0.6, 2));
+      const a0 = (22 * Math.PI / 180).toFixed(4);
+      return "rotate=a='if(lt(t," + d.toFixed(3) + "),(1-t/" + d.toFixed(3) + ")*" + a0 + ",0)':c=none:ow=iw:oh=ih";
+    } catch (e) { return ''; }
+  };
+  /* coloured full-frame overlays for light leak and film burn */
+  const OVC = {};
+  window.__transOverlayPng = (kind, W, H) => {
+    try {
+      const key = kind + W + 'x' + H;
+      if (OVC[key]) return OVC[key];
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const c = cv.getContext('2d');
+      if (kind === 'leak') {
+        const g = c.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, 'rgba(255,140,40,0)');
+        g.addColorStop(0.45, 'rgba(255,150,60,0.55)');
+        g.addColorStop(0.7, 'rgba(255,90,40,0.35)');
+        g.addColorStop(1, 'rgba(255,200,120,0)');
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        const rg = c.createRadialGradient(W * 0.28, H * 0.18, 0, W * 0.28, H * 0.18, W * 0.95);
+        rg.addColorStop(0, 'rgba(255,225,160,0.8)');
+        rg.addColorStop(1, 'rgba(255,140,40,0)');
+        c.fillStyle = rg; c.fillRect(0, 0, W, H);
+      } else {
+        const g = c.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, 'rgba(255,90,10,0)');
+        g.addColorStop(0.35, 'rgba(255,110,20,0.6)');
+        g.addColorStop(0.62, 'rgba(180,40,10,0.7)');
+        g.addColorStop(1, 'rgba(50,8,0,0.5)');
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+      }
+      OVC[key] = cv;
+      return cv;
+    } catch (e) { return null; }
   };
 
   /* ---------- preview: draw both sides across the joint ---------- */
@@ -4994,6 +5066,31 @@ paintTimeline();
         ctx.lineTo(box.x + box.w * t2, box.y); ctx.lineTo(box.x, box.y + box.h * t2);
         ctx.closePath(); ctx.clip(); drawB(1); ctx.restore();
       }
+    } else if (k === 'zoom' || k === 'spin' || k === 'whip' || k === 'flash' || k === 'leak' || k === 'burn') {
+      const drawB2 = (al, scale, angle, dx) => {
+        if (!el || el.readyState < 2) return;
+        const dw = box.w * (t.s || 1) * scale, dh = box.h * (t.s || 1) * scale;
+        const cx = box.x + t.x * box.w + (dx || 0), cy = box.y + t.y * box.h;
+        ctx.save(); ctx.globalAlpha = al;
+        ctx.translate(cx, cy); if (angle) ctx.rotate(angle);
+        try { ctx.drawImage(el, -dw / 2, -dh / 2, dw, dh); } catch (e) {}
+        ctx.restore();
+      };
+      if (k === 'zoom') {
+        drawB2(p, 0.35 + 0.65 * p, 0, 0);
+      } else if (k === 'spin') {
+        drawB2(p, 1 + 0.08 * (1 - p), (1 - p) * 22 * Math.PI / 180, 0);
+      } else if (k === 'whip') {
+        drawB2(1, 1, 0, (1 - p) * (1 - p) * box.w);
+      } else if (k === 'flash') {
+        drawB2(p, 1, 0, 0);
+        ctx.globalAlpha = Math.sin(Math.PI * p) * 0.9; ctx.fillStyle = '#fff';
+        ctx.fillRect(box.x, box.y, box.w, box.h); ctx.globalAlpha = 1;
+      } else {
+        drawB2(p, 1, 0, 0);
+        const png = window.__transOverlayPng(k === 'leak' ? 'leak' : 'burn', 240, Math.max(2, Math.round(240 * box.h / box.w)));
+        if (png) { ctx.globalAlpha = Math.sin(Math.PI * p); try { ctx.drawImage(png, box.x, box.y, box.w, box.h); } catch (e) {} ctx.globalAlpha = 1; }
+      }
     } else {
       ctx.globalAlpha = p;
       if (el && el.readyState >= 2) {
@@ -5092,6 +5189,31 @@ paintTimeline();
       c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(48, 27); c.lineTo(48, 4); c.stroke();
     } else if (kind === 'diag') {
       c.beginPath(); c.moveTo(0, 0); c.lineTo(96, 0); c.lineTo(0, 54); c.closePath(); c.fill();
+    } else if (kind === 'zoom') {
+      c.fillStyle = '#2f6f8f'; c.fillRect(0, 0, 96, 54);
+      c.fillStyle = '#c9762b'; c.fillRect(30, 14, 36, 26);
+      c.strokeStyle = '#fff'; c.strokeRect(30, 14, 36, 26);
+      c.beginPath(); c.moveTo(30, 14); c.lineTo(22, 8); c.moveTo(66, 14); c.lineTo(74, 8);
+      c.moveTo(30, 40); c.lineTo(22, 46); c.moveTo(66, 40); c.lineTo(74, 46); c.stroke();
+    } else if (kind === 'spin') {
+      c.globalAlpha = 0.55; c.fillRect(0, 0, 96, 54); c.globalAlpha = 1;
+      c.save(); c.translate(48, 27); c.rotate(-0.5);
+      c.fillStyle = '#c9762b'; c.fillRect(-26, -14, 52, 28);
+      c.strokeStyle = '#fff'; c.beginPath(); c.arc(0, 0, 32, -0.6, 1.9); c.stroke(); c.restore();
+    } else if (kind === 'whip') {
+      c.fillStyle = '#2f6f8f'; c.fillRect(0, 0, 96, 54);
+      for (let i = 0; i < 6; i++) { c.globalAlpha = 0.12 + i * 0.1; c.fillStyle = '#c9762b'; c.fillRect(40 + i * 7, 0, 6, 54); }
+      c.globalAlpha = 1;
+    } else if (kind === 'flash') {
+      const g = c.createRadialGradient(48, 27, 4, 48, 27, 60);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g; c.fillRect(0, 0, 96, 54);
+      c.fillStyle = '#c9762b'; c.globalAlpha = 0.35; c.fillRect(0, 0, 96, 12); c.fillRect(0, 42, 96, 12); c.globalAlpha = 1;
+    } else if (kind === 'leak' || kind === 'burn') {
+      const g = c.createLinearGradient(0, 0, 96, 54);
+      if (kind === 'leak') { g.addColorStop(0, 'rgba(255,235,170,0.95)'); g.addColorStop(0.5, 'rgba(255,150,60,0.55)'); g.addColorStop(1, 'rgba(255,90,30,0.1)'); }
+      else { g.addColorStop(0, 'rgba(60,8,0,0.15)'); g.addColorStop(0.45, 'rgba(200,50,10,0.75)'); g.addColorStop(1, 'rgba(255,120,20,0.9)'); }
+      c.fillStyle = g; c.fillRect(0, 0, 96, 54);
     } else if (kind.indexOf('wipe') === 0) {
       c.globalAlpha = 0.9;
       if (kind === 'wipeL') c.fillRect(48, 0, 48, 54);
