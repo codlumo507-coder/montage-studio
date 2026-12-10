@@ -128,7 +128,7 @@ textarea.in{resize:vertical;min-height:64px}
 <main class="app">
   <section class="stage">
     <div class="canvas" id="canvas">
-      <video id="v-src" playsinline muted></video>
+      <video id="v-src" playsinline muted class="hidden"></video>
       <video id="v-broll" playsinline muted class="hidden"></video>
       <div class="empty" id="empty">
         <div class="big">🎬</div>
@@ -686,12 +686,16 @@ async function importFiles(files) {
   S.caps = []; S.sel = null; S.t = 0;
   $('#empty').classList.add('hidden');
   $('#btn-analyse').disabled = false;
+  $('#btn-broll').disabled = false;
+  $('#btn-smartcut').disabled = false;
   $('#btn-export').disabled = false;
   $('#btn-play').disabled = false;
+  $('#v-src').classList.remove('hidden');
   paintTimeline(); renderProps();
   status(`جاهز · ${meta.W}×${meta.H} · ${meta.duration.toFixed(1)} ثانية`);
 }
 async function analyse() {
+  if (!apiKey()) { $('#key-input').value = ''; $('#modal').classList.remove('hidden'); status('محتاج مفتاح Google الأول'); return; }
   const eng = await engine();
   $('#steps').innerHTML = ''; bar(4);
   try {
@@ -784,7 +788,9 @@ async function autoBroll() {
       const plan = S.pendingPlan || (await editPlan());
       slots = (plan.broll || []).slice(0, 6);
     } catch (e) {
-      slots = S.caps.slice(0, 4).map((c, i) => ({ at: c.t0 + 1, dur: 2.5, query: keywordQuery(c.text) }));
+      slots = S.caps.length
+        ? S.caps.slice(0, 4).map((c) => ({ at: c.t0 + 1, dur: 2.5, query: keywordQuery(c.text) }))
+        : [0.22, 0.45, 0.68].map((p) => ({ at: totalDur() * p, dur: 2.5, query: 'travel' }));
     }
     if (!slots.length) { box.innerHTML = '<p class="hint">مفيش مشاهد مقترحة.</p>'; return; }
     const vertical = S.media.H > S.media.W;
