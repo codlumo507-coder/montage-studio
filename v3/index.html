@@ -1925,11 +1925,15 @@ function doRedo() {
 
 const V31 = { snap: true };
 function splitAt(t) {
-  const c = S.clips.find((x) => t > x.start + 0.15 && t < x.end - 0.15 && x.kind !== 'broll');
-  if (!c) { status('مفيش مقطع تحت المؤشر نقدر نقسمه'); return; }
+  const hit = timed().find((x) => t > x.tl0 + 0.15 && t < x.tl1 - 0.15);
+  if (!hit) { status('مفيش مقطع تحت المؤشر نقدر نقسمه'); return; }
+  const c = S.clips.find((x) => x.id === hit.id);
+  if (!c) return;
   snapNow();
-  const oldEnd = c.end; c.end = t;
-  const nb = { id: uid(), kind: c.kind, start: t, end: oldEnd, label: c.label };
+  const cut = c.start + (t - hit.tl0);
+  const oldEnd = c.end;
+  c.end = cut;
+  const nb = Object.assign({}, c, { id: uid(), start: cut, end: oldEnd, pos: t });
   S.clips.splice(S.clips.indexOf(c) + 1, 0, nb);
   S.sel = nb.id; renderProps(); paintTimeline();
   status('اتقسم عند ' + fmtV3(t));
