@@ -335,16 +335,83 @@ body{background:#1d1d1d;color:#fff}
 .clip.locked{cursor:not-allowed}
 .tl-body{overflow-y:auto}
 
+/* ===== v37: Premiere shell replica (menu bar, workspace row, 3 columns) ===== */
+body{background:#1d1d1d}
+.nle{display:flex;flex-direction:column;gap:0;padding:0;height:calc(100vh - 53px - 24px);background:#1d1d1d}
+.menubar{display:flex;align-items:center;gap:1px;padding:0 6px;height:26px;background:#1e1e1e;border-bottom:1px solid #303030;font-size:11.5px;color:#cfcfcf;flex:0 0 auto}
+.mb{background:none;border:0;color:#cfcfcf;font:inherit;padding:3px 8px;border-radius:2px;cursor:pointer}
+.mb:hover{background:#2f2f2f}
+.mb-right{margin-inline-start:auto;display:flex;gap:1px}
+.mb-ic{background:none;border:0;color:#b0b0b0;padding:2px 7px;cursor:pointer;font-size:12px}
+.wsbar{display:flex;align-items:center;gap:10px;padding:0 8px;height:30px;background:#252525;border-bottom:1px solid #303030;font-size:11px;flex:0 0 auto}
+.ws-tabs{display:flex;gap:1px}
+.ws-tab{background:none;border:0;color:#b0b0b0;padding:4px 10px;border-radius:2px;cursor:pointer;font:inherit}
+.ws-tab.active{background:#3a3a3a;color:#fff}
+.ws-right{margin-inline-start:auto;display:flex;align-items:center;gap:4px}
+.ws-btn{background:#2f2f2f;border:1px solid #3a3a3a;color:#c9c9c9;padding:2px 8px;border-radius:2px;font:inherit;cursor:pointer}
+.ws-btn.active{background:#005cc8;border-color:#005cc8;color:#fff}
+.ws-search{background:#1a1a1a;border:1px solid #3a3a3a;color:#ddd;border-radius:2px;padding:3px 8px;font:inherit;font-size:10.5px;width:170px}
+.ws-grid{display:flex;flex:1 1 auto;min-height:0;gap:0;padding:0}
+.col{display:flex;flex-direction:column;min-height:0;min-width:0;gap:0}
+.col-left{width:var(--bin-w,300px);flex:0 0 auto}
+.col-centre{flex:1 1 auto}
+.col-right{width:var(--insp-w,320px);flex:0 0 auto}
+.col-left .bin{width:100%;flex:1 1 auto}
+.col-right .inspector{width:100%;flex:1 1 auto}
+.col-left .scopes-pane{flex:0 0 auto;height:var(--scopes-h,236px);display:flex;flex-direction:column;overflow:hidden}
+.meter-pane{flex:0 0 auto;height:var(--meter-h,180px);display:flex;flex-direction:column;align-items:stretch}
+.tabstrip{display:flex;background:#1a1a1a;border-bottom:1px solid #303030;overflow:hidden;flex:0 0 auto}
+.ptab{background:none;border:0;border-inline-end:1px solid #303030;color:#9a9a9a;font:inherit;font-size:10.5px;padding:5px 9px;cursor:pointer;white-space:nowrap}
+.ptab.active{background:#1e1e1e;color:#fff;box-shadow:inset 0 -2px 0 #4096f3}
+.ptab[disabled]{opacity:.4;cursor:default}
+.scope-body{flex:1 1 auto;min-height:0;overflow:auto;padding:6px}
+#scope-canvas{width:100%;height:auto;display:block;background:#000;border:1px solid #303030}
+.scope-legend{display:flex;justify-content:space-between;font-size:9.5px;color:#8d8d8d;padding-top:4px;direction:ltr}
+.mixer-list{display:flex;flex-direction:column;gap:4px}
+.mixer-row{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#cfcfcf}
+.mixer-row .nm{width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mixer-row input[type=range]{flex:1 1 auto;accent-color:#4096f3;height:14px}
+.mixer-row .db{width:40px;text-align:end;color:#8d8d8d;direction:ltr}
+.text-list{display:flex;flex-direction:column;gap:3px;font-size:10.5px}
+.text-row{display:flex;gap:6px;padding:3px 5px;background:#242424;border:1px solid #303030;border-radius:2px;cursor:pointer}
+.text-row .tt{color:#8d8d8d;direction:ltr;width:78px;flex:0 0 auto}
+.bin-head{display:flex;align-items:center;gap:6px;padding:5px 6px;border-bottom:1px solid #303030;flex:0 0 auto}
+.bin-search{flex:1 1 auto;background:#1a1a1a;border:1px solid #3a3a3a;color:#ddd;border-radius:2px;padding:2px 7px;font:inherit;font-size:10.5px}
+.bin-count{font-size:10px;color:#8d8d8d;white-space:nowrap}
+.mon-bar{display:flex;align-items:center;gap:8px;padding:3px 8px;background:#1a1a1a;border-bottom:1px solid #303030;font-size:10.5px;color:#b0b0b0;flex:0 0 auto}
+.mon-tc{font-family:ui-monospace,monospace;direction:ltr;color:#e6e6e6}
+.mon-dur{margin-inline-start:auto;font-family:ui-monospace,monospace;direction:ltr;color:#8d8d8d}
+.sm-sel{font-size:10.5px;padding:1px 4px}
+.jog{width:46px;height:16px;border-radius:8px;background:#2f2f2f;border:1px solid #3a3a3a;position:relative;cursor:ew-resize}
+.jog i{position:absolute;top:1px;bottom:1px;width:14px;border-radius:7px;background:#5fc2fe;left:15px}
+.tl-wrap{display:flex;flex:1 1 auto;min-height:0;overflow:hidden}
+.toolstrip{display:flex;flex-direction:column;gap:1px;padding:22px 3px 3px;background:#1a1a1a;border-inline-end:1px solid #303030;flex:0 0 auto;overflow-y:auto}
+.toolstrip .tool{width:22px;height:20px;font-size:10px;padding:0;border-radius:2px;border:1px solid transparent;background:none;color:#b0b0b0;flex:0 0 auto}
+.toolstrip .tool.active{background:#005cc8;color:#fff;border-color:#005cc8}
+.toolstrip .tool[disabled]{opacity:.35}
+.seq-tab{font-size:10.5px;color:#fff;background:#1e1e1e;border:1px solid #303030;border-radius:2px;padding:2px 8px;margin-inline-start:8px}
+.meter-pane canvas{flex:1 1 auto;min-height:0;width:100%}
+.meter-lbl{display:flex;justify-content:space-between;font-size:9px;color:#8d8d8d;padding:2px 6px 4px;direction:ltr}
+.gfx-empty{flex:0 0 auto;padding:8px;text-align:center;color:#8d8d8d;font-size:10.5px;border-bottom:1px solid #303030}
+.gfx-box{border:1px dashed #4b4b4b;border-radius:2px;padding:10px;margin-bottom:6px;color:#6d6d6d}
+.tl-grid{flex:1 1 auto;min-width:0}
+.statusbar{height:24px}
+@media (max-width:760px){
+  .ws-grid{display:block;overflow:auto}
+  .col{width:auto!important;flex:1 1 auto}
+  .col-left .scopes-pane,.meter-pane{display:none}
+  .menubar,.wsbar{display:none}
+  .nle{height:calc(100vh - 53px - 24px - 52px)}
+  .tl-wrap{flex-direction:row}
+  .toolstrip{flex-direction:row;padding:2px;overflow-x:auto}
+}
+
 </style>
 </head>
 <body data-mob="monitor">
 <header class="top">
   <div class="brand"><span class="dot"></span> استوديو المونتاج <b>٣</b></div>
   <div class="tools" role="toolbar" aria-label="أدوات">
-    <button class="tool active" id="tool-select" data-tool="select" type="button" title="تحديد (V)">➤<span class="lb">تحديد</span></button>
-    <button class="tool" id="tool-razor" data-tool="razor" type="button" title="قص (C)">✂<span class="lb">قص</span></button>
-    <button class="tool" id="btn-split" type="button" title="اقسم عند المؤشر (S)">⧦<span class="lb">اقسم</span></button>
-    <button class="tool active" id="btn-snap" type="button" title="سناب (N)">🧲<span class="lb">سناب</span></button>
     <button class="tool" id="btn-undo" type="button" title="تراجع (Ctrl+Z)">↶<span class="lb">تراجع</span></button>
     <button class="tool" id="btn-redo" type="button" title="إعادة (Ctrl+Shift+Z)">↷<span class="lb">إعادة</span></button>
   </div>
@@ -358,125 +425,245 @@ body{background:#1d1d1d;color:#fff}
 </header>
 
 <main class="nle">
-  <div class="top-row" id="top-row">
-  <aside class="bin pane">
-    <div class="pane-h">المشروع</div>
-    <div class="bin-list" id="bin-list"><p class="hint">استورد فيديو عشان يظهر هنا.</p></div>
-    <div class="tabs">
-      <button class="tab active" data-tab="edit" type="button">تعديل</button>
-      <button class="tab" data-tab="agent" type="button">✨ تحرير تلقائي</button>
-      <button class="tab" data-tab="style" type="button">شكل الكابشن</button>
-    </div>
+  <!-- Premiere-style menu bar -->
+  <nav class="menubar" aria-label="القوائم">
+    <button class="mb" type="button">ملف</button>
+    <button class="mb" type="button">تحرير</button>
+    <button class="mb" type="button">مقطع</button>
+    <button class="mb" type="button">سلسلة</button>
+    <button class="mb" type="button">علامات</button>
+    <button class="mb" type="button">جرافيك ونصوص</button>
+    <button class="mb" type="button">عرض</button>
+    <button class="mb" type="button">نافذة</button>
+    <button class="mb" type="button">مساعدة</button>
+    <span class="mb-right">
+      <button class="mb-ic" type="button" title="تجميع المساحة">▦</button>
+      <button class="mb-ic" type="button" title="مساحات العمل">▤</button>
+      <button class="mb-ic" type="button" title="إعدادات">⚙</button>
+    </span>
+  </nav>
 
-    <div class="panel" id="panel-edit">
-      <div id="props" class="props"><p class="hint">اختار عنصر من التايملاين عشان تعدّله.</p></div>
+  <!-- workspace row -->
+  <div class="wsbar">
+    <div class="ws-tabs">
+      <button class="ws-tab" type="button">استيراد</button>
+      <button class="ws-tab active" type="button">تعديل</button>
+      <button class="ws-tab" type="button">تصدير</button>
     </div>
-
-    <div class="panel hidden" id="panel-agent">
-      <div class="block">
-        <h3>تحليل وتفريغ</h3>
-        <p class="hint">بيفرّغ الكلام بموديل جوجل ويقترح القطع والمشاهد.</p>
-        <button class="btn primary wide" id="btn-analyse" type="button" disabled>حلّل الفيديو</button>
-        <div class="bar"><i id="bar"></i></div>
-        <ol class="steps" id="steps"></ol>
-      </div>
-      <div class="block">
-        <h3>مشاهد B-roll</h3>
-        <p class="hint">بيدوّر لوحده على مشاهد من مكتبات مجانية ويحطها في مكانها.</p>
-        <button class="btn ghost wide" id="btn-broll" type="button" disabled>دوّر على مشاهد تلقائي</button>
-        <div id="broll-results" class="broll-res"></div>
-      </div>
-      <div class="block">
-        <h3>قطع ذكي</h3>
-        <p class="hint">الإيجنت يشوف الكلام ويقرر يقطع فين ويسيب فين.</p>
-        <button class="btn ghost wide" id="btn-smartcut" type="button" disabled>اقترح قطع</button>
-        <div id="cut-results" class="hint"></div>
-      </div>
-      <div class="log" id="log"></div>
+    <div class="ws-right">
+      <button class="ws-btn" type="button">تجميع</button>
+      <button class="ws-btn active" type="button">تحرير</button>
+      <button class="ws-btn" type="button">ألوان</button>
+      <button class="ws-btn" type="button">صوت</button>
+      <button class="ws-btn" type="button">جرافيك</button>
+      <input class="ws-search" id="ws-search" type="search" placeholder="ابحث في المشروع" aria-label="بحث">
     </div>
-
-    <div class="panel hidden" id="panel-style">
-      <h3>شكل الكابشن</h3>
-      <div class="styles" id="styles"></div>
-      <div class="row"><label>الحجم <input id="st-size" type="range" min="3" max="9" step="0.2" value="5.8"></label></div>
-      <div class="row"><label>لون النص <input id="st-color" type="color" value="#ffffff"></label></div>
-      <div class="row"><label>الخلفية <input id="st-bg" type="color" value="#080a0e"></label></div>
-      <div class="row"><label>الشفافية <input id="st-alpha" type="range" min="0" max="100" step="5" value="62"></label></div>
-      <div class="row"><label>المكان
-        <select id="st-pos" class="in sel">
-          <option value="bottom">تحت</option>
-          <option value="middle">نص</option>
-          <option value="top">فوق</option>
-        </select></label></div>
-      <div class="preview"><canvas id="st-preview" width="360" height="120"></canvas></div>
-      <p class="hint">التغيير بيتطبق على كل الكابشنز اللي بنفس الستايل.</p>
-    </div>
-  </aside>
-
-  <div class="split v" data-split="bin" title="اسحب لتغيير عرض المشروع"></div>
-  <section class="monitor pane">
-    <div class="pane-h">المونيتور</div>
-    <div class="canvas" id="canvas">
-      <video id="v-src" playsinline muted class="hidden"></video>
-      <video id="v-broll" playsinline muted class="hidden"></video>
-      <div class="empty" id="empty">
-        <div class="big">🎬</div>
-        <h2>ارفع الفيديو عشان نبدأ</h2>
-        <p>الكليب بيتحلل، الكلام بيتفرّغ بموديل جوجل، والمشاهد والكابشنز بتتحط على تايملاين تقدر تعدّل فيه.</p>
-        <button class="btn primary" id="btn-import2" type="button">اختار فيديو</button>
-        <input id="file" class="fileover" type="file" accept="video/*" multiple aria-label="اختار فيديو">
-      </div>
-    </div>
-    <div class="transport">
-      <button class="btn icon" id="btn-play" type="button" disabled>▶</button>
-      <span class="tc" id="tc">00:00.0 / 00:00.0</span>
-      <div class="spacer"></div>
-      <span class="pill" id="status">جاهز</span>
-    </div>
-  </section>
-
-  <div class="split v" data-split="insp" title="اسحب لتغيير عرض الخصائص"></div>
-  <aside class="inspector pane">
-    <div class="pane-h">الخصائص</div>
-    <div id="insp" class="insp-body"><p class="hint">اختار مقطع أو كابشن من التايملاين.</p></div>
-    <div class="pane-h">اختصارات</div>
-    <div class="keys">
-      <div><kbd>Space</kbd> تشغيل / إيقاف</div>
-      <div><kbd>←</kbd> <kbd>→</kbd> خطوة (Shift = ٠.١ ثانية)</div>
-      <div><kbd>C</kbd> أداة القص · <kbd>V</kbd> التحديد</div>
-      <div><kbd>Del</kbd> امسح المختار</div>
-      <div><kbd>+</kbd> <kbd>−</kbd> زووم التايملاين</div>
-    </div>
-  </aside>
-
   </div>
-  <div class="split h" data-split="tl" title="اسحب لتغيير ارتفاع التايملاين"></div>
-  <section class="tl-area pane">
-    <div class="tl-head">
-      <span class="lbl">التايملاين</span>
-      <div class="tl-zoom">
-        <button class="btn icon sm" id="zoom-out" type="button">−</button>
-        <button class="btn icon sm" id="zoom-in" type="button">+</button>
-      </div>
+
+  <div class="ws-grid">
+    <!-- ============ left column: scopes on top, project below ============ -->
+    <div class="col col-left">
+      <section class="pane scopes-pane" id="scopes-pane">
+        <div class="tabstrip" id="scopes-tabs">
+          <button class="ptab active" data-scope="scopes" type="button">مشاهد Lumetri</button>
+          <button class="ptab" data-scope="clips" type="button">مزج المقاطع</button>
+          <button class="ptab" data-scope="tracks" type="button">مزج المسارات</button>
+          <button class="ptab" data-scope="text" type="button">النصوص</button>
+          <button class="ptab" data-scope="frame" type="button">Frame.io</button>
+          <button class="ptab" data-scope="prog" type="button">التقدّم</button>
+        </div>
+        <div class="scope-body" id="scope-scopes">
+          <canvas id="scope-canvas" width="300" height="150"></canvas>
+          <div class="scope-legend"><span>Luma · Histogram</span><span id="scope-info">—</span></div>
+        </div>
+        <div class="scope-body hidden" id="scope-clips"><div id="mixer-clips" class="mixer-list"></div></div>
+        <div class="scope-body hidden" id="scope-tracks"><div id="mixer-tracks" class="mixer-list"></div></div>
+        <div class="scope-body hidden" id="scope-text"><div id="text-list" class="text-list"><p class="hint">مفيش كابشنز لسه.</p></div></div>
+        <div class="scope-body hidden" id="scope-frame"><p class="hint">مش متوصل بـ Frame.io. المساحة دي للحفظ والمشاركة في المرحلة الجاية.</p></div>
+        <div class="scope-body hidden" id="scope-prog"><ol class="steps" id="steps"></ol></div>
+      </section>
+      <div class="split h" data-split="proj" title="اسحب لتغيير ارتفاع المشاهد"></div>
+      <aside class="bin pane">
+        <div class="tabstrip" id="bin-tabs">
+          <button class="ptab" data-bin="media" type="button">مستعرض الوسائط</button>
+          <button class="ptab" data-bin="libs" type="button">المكتبات</button>
+          <button class="ptab active" data-bin="proj" type="button">المشروع</button>
+        </div>
+        <div class="bin-head">
+          <input class="bin-search" id="bin-search" type="search" placeholder="ابحث" aria-label="بحث في المشروع">
+          <span class="bin-count" id="bin-count">0 عنصر</span>
+        </div>
+        <div class="bin-list" id="bin-list"><p class="hint">استورد فيديو عشان يظهر هنا.</p></div>
+        <div class="tabs">
+          <button class="tab active" data-tab="edit" type="button">تعديل</button>
+          <button class="tab" data-tab="agent" type="button">✨ تحرير تلقائي</button>
+          <button class="tab" data-tab="style" type="button">شكل الكابشن</button>
+        </div>
+
+        <div class="panel" id="panel-edit">
+          <div id="props" class="props"><p class="hint">اختار عنصر من التايملاين عشان تعدّله.</p></div>
+        </div>
+
+        <div class="panel hidden" id="panel-agent">
+          <div class="block">
+            <h3>تحليل وتفريغ</h3>
+            <p class="hint">بيفرّغ الكلام بموديل جوجل ويقترح القطع والمشاهد.</p>
+            <button class="btn primary wide" id="btn-analyse" type="button" disabled>حلّل الفيديو</button>
+            <div class="bar"><i id="bar"></i></div>
+          </div>
+          <div class="block">
+            <h3>مشاهد B-roll</h3>
+            <p class="hint">بيدوّر لوحده على مشاهد من مكتبات مجانية ويحطها في مكانها.</p>
+            <button class="btn ghost wide" id="btn-broll" type="button" disabled>دوّر على مشاهد تلقائي</button>
+            <div id="broll-results" class="broll-res"></div>
+          </div>
+          <div class="block">
+            <h3>قطع ذكي</h3>
+            <p class="hint">الإيجنت يشوف الكلام ويقرر يقطع فين ويسيب فين.</p>
+            <button class="btn ghost wide" id="btn-smartcut" type="button" disabled>اقترح قطع</button>
+            <div id="cut-results" class="hint"></div>
+          </div>
+          <div class="log" id="log"></div>
+        </div>
+
+        <div class="panel hidden" id="panel-style">
+          <h3>شكل الكابشن</h3>
+          <div class="styles" id="styles"></div>
+          <div class="row"><label>الحجم <input id="st-size" type="range" min="3" max="9" step="0.2" value="5.8"></label></div>
+          <div class="row"><label>لون النص <input id="st-color" type="color" value="#ffffff"></label></div>
+          <div class="row"><label>الخلفية <input id="st-bg" type="color" value="#080a0e"></label></div>
+          <div class="row"><label>الشفافية <input id="st-alpha" type="range" min="0" max="100" step="5" value="62"></label></div>
+          <div class="row"><label>المكان
+            <select id="st-pos" class="in sel">
+              <option value="bottom">تحت</option>
+              <option value="middle">نص</option>
+              <option value="top">فوق</option>
+            </select></label></div>
+          <div class="preview"><canvas id="st-preview" width="360" height="120"></canvas></div>
+          <p class="hint">التغيير بيتطبق على كل الكابشنز اللي بنفس الستايل.</p>
+        </div>
+      </aside>
     </div>
-    <div class="tl-grid">
-      <div class="tl-heads">
-        <div class="pad"></div>
-        <div class="th"><span>V2 · B-roll</span><button class="lk" data-lock="video" type="button" title="قفل المسار">🔓</button></div>
-        <div class="th"><span>V1 · فيديو</span><button class="lk" data-lock="video" type="button" title="قفل المسار">🔓</button></div>
-        <div class="th"><span>A1 · صوت</span><span class="lk" title="صوت المصدر">🎧</span></div>
-        <div class="th"><span>C1 · كابشن</span><button class="lk" data-lock="caps" type="button" title="قفل المسار">🔓</button></div>
-      </div>
-      <div class="tl-body" id="tl-body">
-        <div class="ruler" id="ruler"></div>
-        <div class="track" id="track-broll" data-track="broll"><span class="tl-tag">B-roll</span></div>
-        <div class="track" id="track-video" data-track="video"><span class="tl-tag">فيديو</span></div>
-        <div class="track" id="track-audio" data-track="audio"><span class="tl-tag">صوت</span></div>
-        <div class="track" id="track-caps" data-track="caps"><span class="tl-tag">كابشن</span></div>
-        <div class="playhead" id="playhead"></div>
-      </div>
+
+    <div class="split v" data-split="bin" title="اسحب لتغيير عرض العمود الشمال"></div>
+
+    <!-- ============ centre column: program monitor on top, timeline below ============ -->
+    <div class="col col-centre">
+      <section class="monitor pane">
+        <div class="tabstrip">
+          <button class="ptab active" type="button">البرنامج: معاينة</button>
+          <button class="ptab" type="button" disabled>المصدر</button>
+        </div>
+        <div class="mon-bar">
+          <span class="mon-tc" id="mon-tc">00:00:00:00</span>
+          <span class="mon-sel">
+            <select class="in sel sm-sel" aria-label="تكبير المعاينة"><option>ملاءمة</option><option>كامل</option><option>25%</option><option>50%</option></select>
+          </span>
+          <span class="mon-dur" id="mon-dur">00:00:00:00</span>
+        </div>
+        <div class="canvas" id="canvas">
+          <video id="v-src" playsinline muted class="hidden"></video>
+          <video id="v-broll" playsinline muted class="hidden"></video>
+          <div class="empty" id="empty">
+            <div class="big">🎬</div>
+            <h2>ارفع الفيديو عشان نبدأ</h2>
+            <p>الكليب بيتحلل، الكلام بيتفرّغ بموديل جوجل، والمشاهد والكابشنز بتتحط على تايملاين تقدر تعدّل فيه.</p>
+            <button class="btn primary" id="btn-import2" type="button">اختار فيديو</button>
+            <input id="file" class="fileover" type="file" accept="video/*" multiple aria-label="اختار فيديو">
+          </div>
+        </div>
+        <div class="transport">
+          <button class="btn icon" id="btn-play" type="button" disabled>▶</button>
+          <div class="jog" title="اسحب للتمرير السريع"><i></i></div>
+          <span class="tc" id="tc">00:00.0 / 00:00.0</span>
+          <div class="spacer"></div>
+          <span class="pill" id="status">جاهز</span>
+        </div>
+      </section>
+
+      <div class="split h" data-split="tl" title="اسحب لتغيير ارتفاع التايملاين"></div>
+
+      <section class="tl-area pane">
+        <div class="tl-head">
+          <span class="lbl">التايملاين</span>
+          <span class="seq-tab">سلسلة 01</span>
+          <div class="tl-zoom">
+            <button class="btn icon sm" id="zoom-out" type="button">−</button>
+            <button class="btn icon sm" id="zoom-in" type="button">+</button>
+          </div>
+        </div>
+        <div class="tl-wrap">
+          <div class="toolstrip" aria-label="أدوات التايملاين">
+            <button class="tool active" id="tool-select" data-tool="select" type="button" title="تحديد (V)">➤</button>
+            <button class="tool" type="button" disabled title="تحديد المسار (A)">⇥</button>
+            <button class="tool" id="tool-razor" data-tool="razor" type="button" title="قص (C)">✂</button>
+            <button class="tool" id="btn-split" type="button" title="اقسم عند المؤشر (S)">⧦</button>
+            <button class="tool" type="button" disabled title="قص متموّج (B)">⇤⇥</button>
+            <button class="tool" type="button" disabled title="قص متدحرج (N)">⇹</button>
+            <button class="tool" type="button" disabled title="إزاحة (Y)">⇄</button>
+            <button class="tool" type="button" disabled title="انزلاق (U)">⇆</button>
+            <button class="tool" type="button" disabled title="قلم (P)">✎</button>
+            <button class="tool" id="btn-snap" type="button" title="سناب (N)">🧲</button>
+            <button class="tool" type="button" disabled title="زووم (Z)">🔍</button>
+            <button class="tool" type="button" disabled title="نص (T)">T</button>
+          </div>
+          <div class="tl-grid">
+            <div class="tl-heads">
+              <div class="pad"></div>
+              <div class="th"><span>V2 · B-roll</span><button class="lk" data-lock="video" type="button" title="قفل المسار">🔓</button></div>
+              <div class="th"><span>V1 · فيديو</span><button class="lk" data-lock="video" type="button" title="قفل المسار">🔓</button></div>
+              <div class="th"><span>A1 · صوت</span><span class="lk" title="صوت المصدر">🎧</span></div>
+              <div class="th"><span>C1 · كابشن</span><button class="lk" data-lock="caps" type="button" title="قفل المسار">🔓</button></div>
+            </div>
+            <div class="tl-body" id="tl-body">
+              <div class="ruler" id="ruler"></div>
+              <div class="track" id="track-broll" data-track="broll"><span class="tl-tag">B-roll</span></div>
+              <div class="track" id="track-video" data-track="video"><span class="tl-tag">فيديو</span></div>
+              <div class="track" id="track-audio" data-track="audio"><span class="tl-tag">صوت</span></div>
+              <div class="track" id="track-caps" data-track="caps"><span class="tl-tag">كابشن</span></div>
+              <div class="playhead" id="playhead"></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
-  </section>
+
+    <div class="split v" data-split="insp" title="اسحب لتغيير عرض الخصائص"></div>
+
+    <!-- ============ right column: properties on top, meters below ============ -->
+    <div class="col col-right">
+      <aside class="inspector pane">
+        <div class="tabstrip" id="insp-tabs">
+          <button class="ptab active" data-insp="props" type="button">الخصائص</button>
+          <button class="ptab" data-insp="info" type="button">معلومات</button>
+          <button class="ptab" data-insp="fx" type="button">تأثيرات</button>
+        </div>
+        <div id="insp" class="insp-body"><p class="hint">اختار مقطع أو كابشن من التايملاين.</p></div>
+        <div id="insp-info" class="insp-body hidden"><p class="hint">اختار مقطع عشان تشوف بياناته: المدة، البداية، النهاية، المسار.</p></div>
+        <div id="insp-fx" class="insp-body hidden">
+          <p class="hint">التأثيرات المتاحة دلوقتي: حركة (موضع/حجم/دوران/شفافية)، كابشنز محروقة، تصدير المشاهد. باقي المؤثرات في مرحلة المؤثرات.</p>
+        </div>
+        <div class="pane-h">قوالب الجرافيك</div>
+        <div class="gfx-empty">
+          <div class="gfx-box">＋</div>
+          <p>مفيش قوالب. اسحب قالب هنا أو اعمل عنوان من تاب النصوص.</p>
+        </div>
+        <div class="pane-h">اختصارات</div>
+        <div class="keys">
+          <div><kbd>Space</kbd> تشغيل / إيقاف</div>
+          <div><kbd>←</kbd> <kbd>→</kbd> خطوة (Shift = ٠.١ ثانية)</div>
+          <div><kbd>C</kbd> أداة القص · <kbd>V</kbd> التحديد</div>
+          <div><kbd>Del</kbd> امسح المختار</div>
+          <div><kbd>+</kbd> <kbd>−</kbd> زووم التايملاين</div>
+        </div>
+      </aside>
+      <section class="pane meter-pane">
+        <div class="pane-h">مستوى الصوت</div>
+        <canvas id="meter" width="60" height="150"></canvas>
+        <div class="meter-lbl"><span>0</span><span>-6</span><span>-12</span><span>-24</span><span>-48</span></div>
+      </section>
+    </div>
+  </div>
 </main>
 
 <footer class="statusbar">
@@ -1300,7 +1487,7 @@ async function exportVideo() {
         F.push(`[bg${i}]null[v${i}]`);
       }
       if (!c.gap && si != null && metas[si] && metas[si].hasAudio && trkAudioOk(c)) {
-        F.push(`[${si}:a]atrim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`);
+        F.push(`[${si}:a]atrim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},asetpts=PTS-STARTPTS,volume=${window.__clipVol ? window.__clipVol(c) : 1}[a${i}]`);
       } else {
         F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
       }
@@ -2508,9 +2695,12 @@ window.__V34 = { buildXMEML, buildFCPXML, buildEDL };
   const mk = (id, kind, name, extra) => Object.assign({ id, kind, name, locked: false, muted: false, solo: false, target: false }, extra || {});
   if (!S.tracks) {
     S.tracks = [
+      mk('v3', 'video', 'V3'),
       mk('v2', 'video', 'V2'),
       mk('v1', 'video', 'V1', { target: true }),
       mk('a1', 'audio', 'A1'),
+      mk('a2', 'audio', 'A2'),
+      mk('a3', 'audio', 'A3'),
       mk('c1', 'cap', 'C1'),
     ];
   }
@@ -2688,6 +2878,242 @@ $('#tl-body').addEventListener('pointerdown', (e) => {
 
 trkRender();
 paintTimeline();
+
+/* ================= v37: Premiere-style shell (tabs, scopes, mixers, meters) ================= */
+(function shellV37() {
+  const $1 = (q) => document.querySelector(q);
+
+  /* ---- panel tab strips ---- */
+  function wireTabs(stripSel, attr, onPick) {
+    const strip = $1(stripSel);
+    if (!strip) return;
+    strip.querySelectorAll('.ptab').forEach((b) => {
+      b.onclick = () => {
+        if (b.disabled) return;
+        strip.querySelectorAll('.ptab').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        onPick(b.dataset[attr]);
+      };
+    });
+  }
+  wireTabs('#scopes-tabs', 'scope', (k) => {
+    ['scopes', 'clips', 'tracks', 'text', 'frame', 'prog'].forEach((n) => {
+      const el = $1('#scope-' + n);
+      if (el) el.classList.toggle('hidden', n !== k);
+    });
+    if (k === 'scopes') drawScope();
+    if (k === 'clips') buildClipMixer();
+    if (k === 'tracks') buildTrackMixer();
+    if (k === 'text') buildTextList();
+  });
+  wireTabs('#insp-tabs', 'insp', (k) => {
+    const map = { props: '#insp', info: '#insp-info', fx: '#insp-fx' };
+    Object.entries(map).forEach(([key, sel]) => {
+      const el = $1(sel);
+      if (el) el.classList.toggle('hidden', key !== k);
+    });
+  });
+  wireTabs('#bin-tabs', 'bin', (k) => {
+    const hint = $1('#bin-list');
+    if (hint) hint.style.opacity = k === 'proj' ? '1' : '.45';
+    status(k === 'proj' ? 'المشروع' : 'مستعرض الوسائط (قريباً)');
+  });
+
+  /* ---- Lumetri-style luma histogram from the live frame ---- */
+  const scopeCv = $1('#scope-canvas');
+  function drawScope() {
+    if (!scopeCv) return;
+    const g = scopeCv.getContext('2d');
+    const W = scopeCv.width, H = scopeCv.height;
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#1e1e1e';
+    g.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      g.beginPath(); g.moveTo(0, (H * i) / 4); g.lineTo(W, (H * i) / 4); g.stroke();
+    }
+    const broll = $1('#v-broll');
+    const src = $1('#v-src');
+    const v = broll && !broll.classList.contains('hidden') && broll.videoWidth ? broll : src;
+    const info = $1('#scope-info');
+    if (!v || !v.videoWidth) {
+      g.fillStyle = '#4b4b4b'; g.font = '11px ui-monospace, monospace';
+      g.fillText('— no signal —', 10, H / 2);
+      if (info) info.textContent = '—';
+      return;
+    }
+    const tmp = drawScope._t || (drawScope._t = document.createElement('canvas'));
+    tmp.width = 96; tmp.height = 54;
+    const tg = tmp.getContext('2d', { willReadFrequently: true });
+    tg.drawImage(v, 0, 0, 96, 54);
+    const d = tg.getImageData(0, 0, 96, 54).data;
+    const hist = new Float32Array(64);
+    let sum = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const y = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      hist[Math.min(63, Math.floor((y / 255) * 64))] += 1;
+      sum += y; n++;
+    }
+    const max = Math.max(1, ...hist);
+    const bw = W / 64;
+    for (let i = 0; i < 64; i++) {
+      const h = (hist[i] / max) * (H - 12);
+      const grd = g.createLinearGradient(0, H - h, 0, H);
+      grd.addColorStop(0, '#5fc2fe');
+      grd.addColorStop(1, '#1b4a66');
+      g.fillStyle = grd;
+      g.fillRect(i * bw, H - h, Math.max(1, bw - 0.5), h);
+    }
+    if (info) info.textContent = 'avg ' + Math.round(sum / Math.max(1, n));
+  }
+
+  /* ---- audio mixers: track gain and clip gain, both applied at export ---- */
+  function dbLabel(v) { return (v > 0 ? '+' : '') + v.toFixed(1) + ' dB'; }
+  function sliderRow(name, value, onInput) {
+    const row = document.createElement('div');
+    row.className = 'mixer-row';
+    row.innerHTML = '<span class="nm"></span><input type="range" min="-24" max="12" step="0.5" value="' + value + '"><span class="db"></span>';
+    row.querySelector('.nm').textContent = name;
+    const inp = row.querySelector('input');
+    const db = row.querySelector('.db');
+    db.textContent = dbLabel(value);
+    inp.oninput = () => {
+      const v = parseFloat(inp.value);
+      db.textContent = dbLabel(v);
+      onInput(v);
+    };
+    return row;
+  }
+  function buildTrackMixer() {
+    const box = $1('#mixer-tracks');
+    if (!box || !S.tracks) return;
+    box.innerHTML = '';
+    S.tracks.filter((t) => t.kind !== 'cap').forEach((t) => {
+      box.appendChild(sliderRow(t.name, t.gain || 0, (v) => { t.gain = v; status(t.name + ': ' + dbLabel(v)); }));
+    });
+    if (!box.children.length) box.innerHTML = '<p class="hint">مفيش مسارات.</p>';
+  }
+  function buildClipMixer() {
+    const box = $1('#mixer-clips');
+    if (!box) return;
+    box.innerHTML = '';
+    const clips = (S.clips || []);
+    if (!clips.length) { box.innerHTML = '<p class="hint">مفيش مقاطع على التايملاين.</p>'; return; }
+    clips.slice(0, 24).forEach((c) => {
+      box.appendChild(sliderRow(String(c.label || 'مقطع').slice(0, 12), c.gain || 0, (v) => { c.gain = v; }));
+    });
+  }
+  /* linear gain for the export filter chain */
+  function clipVol(c) {
+    const t = (S.tracks || []).find((x) => x.id === c.track) || {};
+    const db = (c.gain || 0) + (t.gain || 0);
+    return Math.pow(10, db / 20).toFixed(3);
+  }
+  window.__clipVol = clipVol;
+
+  /* ---- text panel: caption list ---- */
+  function buildTextList() {
+    const box = $1('#text-list');
+    if (!box) return;
+    const caps = (S.caps || []).filter((c) => c.text && c.text.trim());
+    if (!caps.length) { box.innerHTML = '<p class="hint">مفيش كابشنز لسه.</p>'; return; }
+    box.innerHTML = '';
+    caps.forEach((c) => {
+      const r = document.createElement('div');
+      r.className = 'text-row';
+      r.innerHTML = '<span class="tt">' + c.t0.toFixed(1) + '–' + c.t1.toFixed(1) + '</span><span></span>';
+      r.querySelector('span:last-child').textContent = c.text.slice(0, 40);
+      r.onclick = () => { S.sel = c.id; seek(c.t0); paintTimeline(); renderProps(); };
+      box.appendChild(r);
+    });
+  }
+
+  /* ---- audio meter: real peak from the playing element when it has sound ---- */
+  const meterCv = $1('#meter');
+  function drawMeter(level) {
+    if (!meterCv) return;
+    const g = meterCv.getContext('2d');
+    const W = meterCv.width, H = meterCv.height;
+    g.fillStyle = '#141414';
+    g.fillRect(0, 0, W, H);
+    const bars = 24, bh = H / bars;
+    for (let i = 0; i < bars; i++) {
+      const on = level > i / bars;
+      g.fillStyle = on ? (i > bars * 0.85 ? '#e0563a' : i > bars * 0.65 ? '#d8b23a' : '#3fbf5f') : '#232323';
+      g.fillRect(6, H - (i + 1) * bh + 1, W - 18, bh - 2);
+    }
+    g.fillStyle = '#4b4b4b';
+    g.fillRect(W - 9, 0, 3, H);
+  }
+  drawMeter(0);
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const tap = (el) => {
+      if (!el) return null;
+      const srcNode = ctx.createMediaElementSource(el);
+      const an = ctx.createAnalyser();
+      an.fftSize = 256;
+      srcNode.connect(an);
+      an.connect(ctx.destination);
+      return an;
+    };
+    const a1 = tap($1('#v-src'));
+    const a2 = tap($1('#v-broll'));
+    const buf = new Uint8Array(128);
+    setInterval(() => {
+      if (ctx.state === 'suspended') return;
+      let peak = 0;
+      [a1, a2].forEach((an) => {
+        if (!an) return;
+        an.getByteTimeDomainData(buf);
+        for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i] - 128) / 128);
+      });
+      drawMeter(Math.min(1, peak * 2.2));
+    }, 120);
+  } catch (e) { drawMeter(0); }
+
+  /* ---- monitor readouts ---- */
+  function tcFrom(sec) {
+    const fps = (S.media && S.media.fps) || 25;
+    const t = Math.max(0, sec || 0);
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = Math.floor(t % 60);
+    const f = Math.floor((t % 1) * fps);
+    const p = (x) => String(x).padStart(2, '0');
+    return p(h) + ':' + p(m) + ':' + p(s) + ':' + p(f);
+  }
+  function updateMon() {
+    const a = $1('#mon-tc'), b = $1('#mon-dur');
+    if (a) a.textContent = tcFrom(S.t || 0);
+    if (b) b.textContent = tcFrom(totalDur());
+  }
+  function updateBinCount() {
+    const el = $1('#bin-count');
+    if (el) el.textContent = ((S.sources || []).length + (S.caps || []).length) + ' عنصر';
+  }
+  const binSearch = $1('#bin-search');
+  if (binSearch) binSearch.oninput = () => {
+    const q = binSearch.value.trim().toLowerCase();
+    document.querySelectorAll('#bin-list .bin-item').forEach((it) => {
+      it.style.display = !q || it.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  };
+  /* jog wheel: drag to scrub */
+  const jog = document.querySelector('.jog');
+  if (jog) {
+    let jd = null;
+    jog.addEventListener('pointerdown', (e) => { jd = { x: e.clientX, t: S.t || 0 }; try { jog.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); });
+    window.addEventListener('pointermove', (e) => {
+      if (!jd) return;
+      seek(Math.max(0, Math.min(totalDur(), jd.t + (e.clientX - jd.x) / 12)));
+      updateMon();
+    });
+    window.addEventListener('pointerup', () => { jd = null; });
+  }
+
+  setInterval(() => { updateMon(); drawScope(); }, 500);
+  setTimeout(() => { updateBinCount(); buildTrackMixer(); drawScope(); updateMon(); }, 400);
+  updateMon();
+})();
 
 </script>
 </body>
