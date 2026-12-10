@@ -942,15 +942,9 @@ async function importFiles(files) {
   const list = Array.from(files).filter((f) => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(f.name));
   if (!list.length) return;
   status('بنقرا الفيديو...');
-  const eng = await engine();
   if (!S.sources) S.sources = [];
   const first = !S.media;
-  if (first) {
-    await eng.write('src.mp4', await list[0].arrayBuffer());
-    const meta = await probe('src.mp4');
-    S.media = { ...meta, name: list[0].name };
-    S.caps = []; S.sel = null; S.t = 0;
-  }
+  if (first) { S.caps = []; S.sel = null; S.t = 0; }
   let t = totalDur();
   for (let i = 0; i < list.length; i++) {
     const f = list[i];
@@ -958,8 +952,9 @@ async function importFiles(files) {
     const url = URL.createObjectURL(f);
     const m = await mediaDur(url);
     const thumb = await thumbOf(url);
-    const src = { id: uid(), name: f.name, url, dur: m.dur || 8, W: m.W, H: m.H, thumb };
+    const src = { id: uid(), name: f.name, url, dur: m.dur || 8, W: m.W, H: m.H, thumb, file: f };
     S.sources.push(src);
+    if (!S.media) S.media = { duration: src.dur, W: src.W, H: src.H, fps: 30, hasAudio: true, name: src.name };
     S.clips.push({ id: uid(), kind: 'src', srcId: src.id, url, start: 0, end: src.dur, label: f.name, pos: t });
     t += src.dur;
   }
@@ -974,6 +969,11 @@ async function importFiles(files) {
 async function analyse() {
   if (!apiKey()) { $('#key-input').value = ''; $('#modal').classList.remove('hidden'); status('محتاج مفتاح Google الأول'); return; }
   const eng = await engine();
+  if (!S.wroteSrc && S.sources && S.sources[0] && S.sources[0].file) {
+    status('بجهز الملف للتحليل...');
+    await eng.write('src.mp4', await S.sources[0].file.arrayBuffer());
+    S.wroteSrc = true;
+  }
   $('#steps').innerHTML = ''; bar(4);
   try {
     const s1 = step('بستخرج الصوت وبحلل الصمت'); s1.active();
