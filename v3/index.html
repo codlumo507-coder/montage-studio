@@ -909,10 +909,14 @@ const text = logs.join('\n');
 const dur = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(text);
 const vid = /Video:.*?(\d{2,5})x(\d{2,5})/.exec(text);
 const fpsM = /(\d+(?:\.\d+)?)\s*fps/.exec(text);
+const sourceFps = +(fpsM?.[1] || 30);
+const timebase = Math.max(1, Math.round(sourceFps));
+const ntsc = Math.abs(sourceFps - timebase * 1000 / 1001) < 0.012 && Math.abs(sourceFps - timebase) > 0.012;
 return {
 duration: dur ? (+dur[1]) * 3600 + (+dur[2]) * 60 + parseFloat(dur[3]) : 0,
 W: vid ? +vid[1] : 1080, H: vid ? +vid[2] : 1920,
 fps: fpsM ? clamp(Math.round(parseFloat(fpsM[1])), 12, 60) : 30,
+timebase, ntsc, sourceFps: ntsc ? timebase * 1000 / 1001 : sourceFps,
 hasAudio: /Stream #\d+:\d+.*Audio:/.test(text),
 };
 }
@@ -1575,7 +1579,9 @@ status('بجهز الملف ' + (i + 1) + ' من ' + S.sources.length + ' للت
 const nm = 's' + i + '.mp4';
 await eng.write(nm, await S.sources[i].file.arrayBuffer());
 srcIdx.set(S.sources[i].id, i);
-metas.push(await probe(nm));
+const meta = await probe(nm);
+metas.push(meta);
+S.sources[i].xmlMeta = { ...meta, fps: meta.sourceFps };
 }
 const F = [];
 const segs = [];
@@ -2755,69 +2761,100 @@ return { tl, v1, v2 };
 }
 function buildXMEML() {
 const fps = v34fps();
-const W = (S.media && S.media.W) || 1080, H = (S.media && S.media.H) || 1920;
-const { tl, v1, v2 } = v34tracks();
-const total = Math.max(1, Math.round(totalDur() * fps));
-const files = new Map();
-const clipItem = (c, idx, trackIdx) => {
-const s = srcOf(c) || { name: c.label || 'clip', dur: c.end };
-if (!files.has(s.name)) files.set(s.name, 'file-' + (files.size + 1));
-const fid = files.get(s.name);
-const st = fToFrames(c.tl0), en = fToFrames(c.tl1);
-const inn = fToFrames(c.start), out = fToFrames(c.end);
-const tf = c.tf || { s: 1, x: 0.5, y: 0.5, rot: 0, op: 1 };
-const sc = Math.round((tf.s || 1) * 100);
-const cx = Math.round(((tf.x || 0.5) - 0.5) * W);
-const cy = Math.round(((tf.y || 0.5) - 0.5) * H);
-return [
-`        <clipitem id="clipitem-${trackIdx}-${idx}">`,
-`          <name>${xmlEsc(s.name)}</name>`,
-`          <duration>${Math.round((s.dur || c.end) * fps)}</duration>`,
-`          <rate><timebase>${fps}</timebase><ntsc>FALSE</ntsc></rate>`,
-`          <start>${st}</start><end>${en}</end><in>${inn}</in><out>${out}</out>`,
-`          <file id="${fid}">`,
-`            <name>${xmlEsc(s.name)}</name>`,
-`            <pathurl>file://localhost/${xmlEsc(encodeURI(s.name))}</pathurl>`,
-`            <rate><timebase>${fps}</timebase><ntsc>FALSE</ntsc></rate>`,
-`            <duration>${Math.round((s.dur || c.end) * fps)}</duration>`,
-`            <media><video><samplecharacteristics><width>${W}</width><height>${H}</height></samplecharacteristics></video></media>`,
-`          </file>`,
-`          <filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype>`,
-`            <parameter><parameterid>scale</parameterid><name>Scale</name><value>${sc}</value></parameter>`,
-`            <parameter><parameterid>center</parameterid><name>Center</name><value><horiz>${cx}</horiz><vert>${cy}</vert></value></parameter>`,
-`            <parameter><parameterid>rotation</parameterid><name>Rotation</name><value>${Math.round(tf.rot || 0)}</value></parameter>`,
-`            <parameter><parameterid>opacity</parameterid><name>Opacity</name><value>${Math.round((tf.op == null ? 1 : tf.op) * 100)}</value></parameter>`,
-`          </effect></filter>`,
-`        </clipitem>`,
-].join('\n');
+const W = S.media?.W || 1080, H = S.media?.H || 1920;
+const tl = timed();
+const rate = (f = fps, ntsc = false) => `<rate><timebase>${f}</timebase><ntsc>${ntsc ? 'TRUE' : 'FALSE'}</ntsc></rate>`;
+const frames = (s, f = fps) => Math.max(0, Math.round(s * f));
+const tracks = [...(S.tracks || [])].sort((a, b) => Number(a.name.slice(1)) - Number(b.name.slice(1)));
+const group = (kind) => tracks.filter((t) => t.kind === kind).map((track) => ({ track, items: [] }));
+const V = group('video'), A = group('audio');
+const byId = new Map(V.concat(A).map((l) => [l.track.id, l]));
+const files = new Map(), pairs = new Map();
+let itemId = 0;
+const fileOf = (c) => {
+const src = srcOf(c);
+const key = src?.id || c.url || c.id;
+if (files.has(key)) return files.get(key);
+const name = src?.name || c.label || 'clip';
+const file = { id: 'file-' + (files.size + 1), name,
+path: `file://localhost/${encodeURIComponent(name)}`,
+width: src?.W || W, height: src?.H || H, duration: src?.dur || c.end,
+timebase: src?.xmlMeta?.timebase || fps, ntsc: !!src?.xmlMeta?.ntsc,
+fps: src?.xmlMeta?.fps || fps, audio: src?.xmlMeta?.hasAudio === true, written: false };
+files.set(key, file); return file;
 };
-const markers = S.caps.map((c, i) => [
-`      <marker><name>${xmlEsc('كابشن ' + (i + 1))}</name><comment>${xmlEsc(c.text)}</comment>`,
-`        <in>${fToFrames(c.t0)}</in><out>${fToFrames(c.t1)}</out></marker>`,
-].join('\n')).join('\n');
-const out = [];
-out.push('<?xml version="1.0" encoding="UTF-8"?>');
-out.push('<!DOCTYPE xmeml>');
-out.push('<xmeml version="5">');
-out.push(` <sequence id="sequence-1">`);
-out.push(`  <name>${xmlEsc('مونتاج - ' + ((S.sources[0] || {}).name || 'sequence'))}</name>`);
-out.push(`  <duration>${total}</duration>`);
-out.push(`  <rate><timebase>${fps}</timebase><ntsc>FALSE</ntsc></rate>`);
-if (markers) out.push('  <markers>\n' + markers + '\n  </markers>');
-out.push('  <media><video>');
-out.push(`   <format><samplecharacteristics><width>${W}</width><height>${H}</height><pixelaspectratio>square</pixelaspectratio><fielddominance>none</fielddominance></samplecharacteristics></format>`);
-out.push('   <track>');
-v1.forEach((c, i) => out.push(clipItem(c, i, 1)));
-out.push('   </track>');
-if (v2.length) {
-out.push('   <track>');
-v2.forEach((c, i) => out.push(clipItem(c, i, 2)));
-out.push('   </track>');
+const parameter = (id, name, value) => `<parameter><parameterid>${id}</parameterid><name>${name}</name><value>${value}</value></parameter>`;
+const clipInsert = (lane, c, isAudio, file) => {
+if (!lane) return null;
+const it = { id: `clipitem-${++itemId}`, c, file, type: isAudio ? 'audio' : 'video',
+n: lane.items.length + 1, li: (isAudio ? A : V).indexOf(lane) + 1, lane };
+lane.items.push(it); return it;
+};
+for (const c of tl) {
+const f = fileOf(c);
+if (c.kind === 'audio') { if (f.audio) clipInsert(byId.get(c.track) || A[0], c, true, f); continue; }
+const v = clipInsert(byId.get(c.track) || byId.get(c.kind === 'broll' ? 'v2' : 'v1') || V[0], c, false, f);
+const audioTrack = trkAudioFor(c) || trkAudioFor({ ...c, track: c.kind === 'broll' ? 'v2' : 'v1' });
+const a = !c.audioDetached && f.audio ? clipInsert(byId.get(audioTrack?.id) || A[0], c, true, f) : null;
+if (v && a) { pairs.set(v.id, [v, a]); pairs.set(a.id, [v, a]); }
 }
-out.push('  </video></media>');
-out.push(' </sequence>');
-out.push('</xmeml>');
-return out.join('\n');
+const byIncoming = new Map((S.trans || []).map((t) => [t.clipId, t]));
+const label = (it) => `<link><linkclipref>${it.id}</linkclipref><mediatype>${it.type}</mediatype><trackindex>${it.li}</trackindex><clipindex>${it.n}</clipindex>${it.type === 'audio' ? '<groupindex>1</groupindex>' : ''}</link>`;
+const describeFile = (f) => {
+if (f.written) return `<file id="${f.id}"/>`;
+f.written = true;
+return `<file id="${f.id}"><name>${xmlEsc(f.name)}</name><pathurl>${xmlEsc(f.path)}</pathurl>${rate(f.timebase, f.ntsc)}<duration>${frames(f.duration, f.fps)}</duration><media><video><samplecharacteristics>${rate(f.timebase, f.ntsc)}<width>${f.width}</width><height>${f.height}</height><pixelaspectratio>square</pixelaspectratio></samplecharacteristics></video>${f.audio ? '<audio/>' : ''}</media></file>`;
+};
+const encodeClip = (it, incoming, outgoing) => {
+const { c, file: f, type } = it;
+const base = c.tf || {};
+const first = (key, fallback) => (c.kf?.[key] || []).slice().sort((a, b) => a.t - b.t)[0]?.v ?? base[key] ?? fallback;
+const x = first('x', 0.5) - 0.5, y = first('y', 0.5) - 0.5;
+const motion = type === 'video' ? '<filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype><mediatype>video</mediatype>' +
+parameter('scale', 'Scale', (first('s', 1) * 100).toFixed(4)) +
+parameter('center', 'Center', `<horiz>${x.toFixed(6)}</horiz><vert>${y.toFixed(6)}</vert>`) +
+parameter('rotation', 'Rotation', first('rot', 0)) + '</effect></filter>' : '';
+return `<clipitem id="${it.id}"><name>${xmlEsc(f.name)}</name><duration>${frames(c.dur)}</duration>${rate(f.timebase, f.ntsc)}<start>${incoming ? -1 : frames(c.tl0)}</start><end>${outgoing ? -1 : frames(c.tl1)}</end><in>${frames(c.start, f.fps)}</in><out>${frames(c.end, f.fps)}</out>${describeFile(f)}<sourcetrack><mediatype>${type}</mediatype>${type === 'audio' ? '<trackindex>1</trackindex>' : ''}</sourcetrack>${motion}${(pairs.get(it.id) || []).map(label).join('')}</clipitem>`;
+};
+const encodeLane = ({ track, items }) => {
+const transitions = new Map();
+items.forEach((it, i) => {
+const prior = items[i - 1], tr = byIncoming.get(it.c.id);
+if (!prior || !tr || Math.abs(prior.c.tl1 - it.c.tl0 - tr.dur) > 0.08 || frames(prior.c.tl1) <= frames(it.c.tl0)) return;
+transitions.set(i, { t0: frames(it.c.tl0), t1: frames(prior.c.tl1), kind: tr.kind });
+});
+const encoded = items.map((it, i) => {
+const tr = transitions.get(i);
+const audio = track.kind === 'audio';
+const nm = audio ? 'Cross Fade (+0dB)' : 'Cross Dissolve', effectId = audio ? 'KGAudioTransCrossFade0dB' : 'Cross Dissolve';
+const node = tr ? `<transitionitem>${rate()}<start>${tr.t0}</start><end>${tr.t1}</end><alignment>center</alignment><effect><name>${nm}</name><effectid>${effectId}</effectid><effectcategory>Dissolve</effectcategory><effecttype>transition</effecttype><mediatype>${track.kind}</mediatype></effect></transitionitem>\n` : '';
+return node + encodeClip(it, tr, transitions.get(i + 1));
+}).join('\n');
+return `<track>\n${encoded}\n<enabled>${track.muted ? 'FALSE' : 'TRUE'}</enabled><locked>${track.locked ? 'TRUE' : 'FALSE'}</locked></track>`;
+};
+const marker = (name, text, a, b) => `<marker><name>${xmlEsc(name)}</name><comment>${xmlEsc(text)}</comment><in>${frames(a)}</in><out>${b == null ? -1 : frames(b)}</out></marker>`;
+const markers = [
+...(S.caps || []).map((c, i) => marker(`Caption ${i + 1}`, c.text, c.t0, c.t1)),
+...(S.markers || []).map((m, i) => marker(m.label || m.name || `Marker ${i + 1}`, m.comment || '', m.t)),
+...(S.trans || []).filter((t) => t.kind !== 'dissolve').flatMap((t) => {
+const c = tl.find((x) => x.id === t.clipId);
+return c ? [marker(`Transition: ${t.kind}`, 'Exported as Cross Dissolve', c.tl0, c.tl0 + t.dur)] : [];
+}),
+];
+return ['<?xml version="1.0" encoding="UTF-8"?>', '<!DOCTYPE xmeml>', '<xmeml version="5">', '<sequence id="sequence-1">',
+`<name>${xmlEsc('مونتاج - ' + (S.sources[0]?.name || 'sequence'))}</name><duration>${Math.max(1, frames(totalDur()))}</duration>${rate()}`,
+'<media><video>', `<format><samplecharacteristics>${rate()}<width>${W}</width><height>${H}</height><pixelaspectratio>square</pixelaspectratio><fielddominance>none</fielddominance></samplecharacteristics></format>`,
+...V.map(encodeLane), '</video><audio>', ...A.map(encodeLane), '</audio></media>', ...markers, '</sequence>', '</xmeml>'].join('\n');
+}
+
+async function probeInterchangeSources() {
+const eng = await engine();
+for (const src of S.sources || []) {
+if (src.xmlMeta || !src.file) continue;
+const name = 'xml-source.tmp';
+try { await eng.write(name, await src.file.arrayBuffer()); const meta = await probe(name); src.xmlMeta = { ...meta, fps: meta.sourceFps }; }
+finally { await eng.unlink(name); }
+}
 }
 
 function buildFCPXML() {
@@ -2931,16 +2968,20 @@ block.innerHTML =
 '<option value="edl">EDL للقطع (.edl)</option>' +
 '</select></div>' +
 '<button class="btn ghost wide" id="ic-dl" type="button" disabled>نزّل ملف المونتاج</button>' +
-'<p class="hint" id="ic-note">المؤثرات والألوان والكيفريمات والصوت المتقدم مش بتتصدّر — دي حدود الصيغة.</p>';
+'<p class="hint" id="ic-note">XML: اربط ملفات الفيديو الأصلية بعد الاستيراد. الانتقالات الخاصة بتتحول لديسولف. الألوان والكيفريمز ومؤثرات الصوت مش بتتنقل.</p>';
 panel.insertBefore(block, panel.firstChild);
 const btn = document.getElementById('ic-dl');
 const fmt = document.getElementById('ic-fmt');
 const refresh = () => { btn.disabled = !(S.clips && S.clips.length); };
 refresh();
 setInterval(refresh, 1000);
-btn.onclick = () => {
+btn.onclick = async () => {
 try {
-if (fmt.value === 'xmeml') downloadText('montage.xml', buildXMEML(), 'application/xml');
+if (fmt.value === 'xmeml') {
+status('بجهز ملف Premiere...');
+await probeInterchangeSources();
+downloadText('montage.xml', buildXMEML(), 'application/xml');
+}
 else if (fmt.value === 'fcpxml') downloadText('montage.fcpxml', buildFCPXML(), 'application/xml');
 else downloadText('montage.edl', buildEDL(), 'text/plain');
 status('اتنزل ملف المونتاج (' + fmt.value + ')');
