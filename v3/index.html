@@ -4013,6 +4013,19 @@ paintTimeline();
       b.onclick = () => addKf(it, b.dataset.p);
     });
     row.querySelectorAll('.kf-nav').forEach((b) => { b.onclick = () => jumpKf(+b.dataset.d); });
+    /* changing a value on an animated property adds a keyframe at the playhead */
+    const idMap = { 'tf-s': 's', 'tf-x': 'x', 'tf-y': 'y', 'tf-rot': 'rot', 'tf-op': 'op' };
+    block.addEventListener('input', (e) => {
+      const pp = idMap[e.target && e.target.id];
+      if (!pp) return;
+      if (!it.kf || !it.kf[pp] || !it.kf[pp].length) return;
+      const v = tfOf(it)[pp];
+      if (v == null) return;
+      const t = +localOf(it).toFixed(3);
+      const L = list(it, pp);
+      const hit = L.find((k) => Math.abs(k.t - t) < 0.03);
+      if (hit) hit.v = v; else L.push({ t, v, e: 'linear' });
+    });
 
     const box = document.createElement('div');
     box.className = 'kf-list';
