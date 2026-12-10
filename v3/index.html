@@ -475,6 +475,20 @@ body{background:#1d1d1d}
 .tl-body{position:relative}
 .tl-body .marq{position:absolute;z-index:20;border:1px solid #3b82f6;background:rgba(59,130,246,.16);pointer-events:none}
 .tl-body .clip.sel,.tl-body .cap.sel{outline:1px solid #4ea1ff;box-shadow:0 0 0 1px rgba(78,161,255,.6)}
+/* ===== v43: keyframes ===== */
+.kf-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0}
+.kf-lbl{font-size:11px;color:var(--mut);font-weight:800}
+.kf-sw{font-size:10.5px;padding:3px 6px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+.kf-sw.on{border-color:#ffd400;color:#ffd400;box-shadow:0 0 0 1px rgba(255,212,0,.4) inset}
+.kf-nav{font-size:10.5px;padding:3px 6px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+.kf-list{margin-top:6px;display:grid;gap:4px}
+.kf-line{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:10.5px}
+.kf-p{color:var(--acc);min-width:44px}
+.kf-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 5px;border-radius:6px;background:#0e1219;border:1px solid #26303f;direction:ltr;cursor:pointer}
+.kf-chip.cur{border-color:#ffd400}
+.kf-ease{font-size:9.5px;background:#0b0e14;color:var(--ink);border:1px solid #26303f;border-radius:4px}
+.kf-x{color:#ff7b7b;cursor:pointer;padding:0 2px}
+.kf-dot{position:absolute;top:-5px;width:7px;height:7px;margin-left:-3px;transform:rotate(45deg);background:#ffd400;border:1px solid #7a6400;pointer-events:none}
 
 </style>
 </head>
@@ -3898,6 +3912,176 @@ paintTimeline();
       return out;
     } catch (e) { return { err: String(e) }; }
   };
+})();
+
+/* ================= v43: transform keyframes ================= */
+(function v43() {
+  const $1 = (q) => document.querySelector(q);
+  const PROPS = ['s', 'x', 'y', 'rot', 'op'];
+  const LABEL = { s: 'الحجم', x: 'X', y: 'Y', rot: 'الدوران', op: 'الشفافية' };
+
+  function list(it, p) { it.kf = it.kf || {}; return it.kf[p] || (it.kf[p] = []); }
+  function sorted(it, p) { return list(it, p).slice().sort((a, b) => a.t - b.t); }
+  function kfVal(it, p, t) {
+    const L = sorted(it, p);
+    if (!L.length) return null;
+    if (t <= L[0].t) return L[0].v;
+    const last = L[L.length - 1];
+    if (t >= last.t) return last.v;
+    for (let i = 0; i < L.length - 1; i++) {
+      const a = L[i], b = L[i + 1];
+      if (t >= a.t && t <= b.t) {
+        const f = (t - a.t) / (b.t - a.t || 1);
+        const e = a.e === 'ease' ? (f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2) : f;
+        return a.v + (b.v - a.v) * e;
+      }
+    }
+    return last.v;
+  }
+  function localOf(it) {
+    const tl = timed().find((x) => x.id === it.id);
+    if (!tl) return 0;
+    return Math.max(0, Math.min(tl.dur, (S.t || 0) - tl.tl0));
+  }
+  function applyKFs() {
+    (S.clips || []).forEach((c) => {
+      if (!c.kf) return;
+      const tl = timed().find((x) => x.id === c.id);
+      if (!tl) return;
+      const lt = Math.max(0, Math.min(tl.dur, (S.t || 0) - tl.tl0));
+      Object.keys(c.kf).forEach((p) => {
+        const v = kfVal(c, p, lt);
+        if (v != null) { c.tf = c.tf || { s: 1, x: 0.5, y: 0.5, rot: 0, op: 1 }; c.tf[p] = v; }
+      });
+    });
+  }
+  const _seek = seek;
+  seek = function () { applyKFs(); return _seek.apply(null, arguments); };
+  applyKFs();
+
+  /* ---- keyframe helpers on the selected item ---- */
+  function addKf(it, p) {
+    const L = list(it, p);
+    const t = +localOf(it).toFixed(3);
+    const v = tfOf(it)[p];
+    const hit = L.find((k) => Math.abs(k.t - t) < 0.03);
+    if (hit) hit.v = v;
+    else L.push({ t, v, e: 'linear' });
+    paintTimeline(); renderProps();
+    status('اتضافت كي فريم ' + LABEL[p] + ' عند ' + t.toFixed(2) + 'ث');
+  }
+  function delKf(it, p, idx) {
+    const L = sorted(it, p);
+    const k = L[idx];
+    if (!k) return;
+    it.kf[p] = L.filter((x) => x !== k);
+    if (!it.kf[p].length) delete it.kf[p];
+    paintTimeline(); renderProps();
+  }
+  function jumpKf(dir) {
+    const it = S.clips.find((c) => c.id === S.sel);
+    if (!it || !it.kf) return;
+    const tl = timed().find((x) => x.id === it.id);
+    if (!tl) return;
+    const ts = [];
+    Object.keys(it.kf).forEach((p) => it.kf[p].forEach((k) => ts.push(tl.tl0 + k.t)));
+    if (!ts.length) return;
+    ts.sort((a, b) => a - b);
+    const cur = S.t || 0;
+    const target = dir > 0 ? ts.find((t) => t > cur + 0.01) : ts.slice().reverse().find((t) => t < cur - 0.01);
+    if (target == null) return;
+    seek(target); paintTimeline();
+    status('رحت لكي فريم عند ' + target.toFixed(2) + 'ث');
+  }
+
+  /* ---- properties panel: stopwatch + keyframe list ---- */
+  function mountKfUI() {
+    const block = $1('#tf-block');
+    if (!block) return;
+    const cap = S.caps.find((k) => k.id === S.sel);
+    const it = cap || S.clips.find((k) => k.id === S.sel);
+    if (!it) return;
+    block.querySelectorAll('.kf-row, .kf-list').forEach((n) => n.remove());
+    const row = document.createElement('div');
+    row.className = 'kf-row';
+    row.innerHTML = '<span class="kf-lbl">كي فريم</span>' + PROPS.map((p) => {
+      const on = it.kf && it.kf[p] && it.kf[p].length;
+      return '<button class="kf-sw' + (on ? ' on' : '') + '" data-p="' + p + '" type="button" title="حط كي فريم لـ' + LABEL[p] + ' عند المؤشر">⏱ ' + LABEL[p] + '</button>';
+    }).join('') + '<button class="kf-nav" data-d="-1" type="button" title="الكي فريم اللي قبل">◀</button><button class="kf-nav" data-d="1" type="button" title="الكي فريم اللي بعد">▶</button>';
+    block.appendChild(row);
+    row.querySelectorAll('.kf-sw').forEach((b) => {
+      b.onclick = () => addKf(it, b.dataset.p);
+    });
+    row.querySelectorAll('.kf-nav').forEach((b) => { b.onclick = () => jumpKf(+b.dataset.d); });
+
+    const box = document.createElement('div');
+    box.className = 'kf-list';
+    const cur = +localOf(it).toFixed(2);
+    let html = '';
+    PROPS.forEach((p) => {
+      const L = sorted(it, p);
+      if (!L.length) return;
+      html += '<div class="kf-line"><span class="kf-p">' + LABEL[p] + '</span>';
+      L.forEach((k, i) => {
+        html += '<span class="kf-chip' + (Math.abs(k.t - cur) < 0.06 ? ' cur' : '') + '" data-p="' + p + '" data-i="' + i + '" data-t="' + k.t + '">'
+          + k.t.toFixed(2) + ' · ' + (p === 's' || p === 'op' ? Math.round(k.v * 100) + '%' : p === 'rot' ? Math.round(k.v) + '°' : Math.round(k.v * 100) + '%')
+          + '<select class="kf-ease" data-p="' + p + '" data-i="' + i + '"><option value="linear"' + (k.e !== 'ease' ? ' selected' : '') + '>خطي</option><option value="ease"' + (k.e === 'ease' ? ' selected' : '') + '>ناعم</option></select>'
+          + '<b class="kf-x" data-p="' + p + '" data-i="' + i + '">×</b></span>';
+      });
+      html += '</div>';
+    });
+    box.innerHTML = html || '<p class="hint">مفيش كي فريمز — دوس ⏱ عند الوقت اللي عايزه.</p>';
+    block.appendChild(box);
+    box.querySelectorAll('.kf-chip').forEach((c) => {
+      c.onclick = (e) => {
+        if (e.target.classList.contains('kf-x') || e.target.classList.contains('kf-ease')) return;
+        const tl = timed().find((x) => x.id === it.id);
+        if (tl) { seek(tl.tl0 + parseFloat(c.dataset.t)); paintTimeline(); renderProps(); }
+      };
+    });
+    box.querySelectorAll('.kf-x').forEach((x) => {
+      x.onclick = (e) => { e.stopPropagation(); delKf(it, x.dataset.p, +x.dataset.i); };
+    });
+    box.querySelectorAll('.kf-ease').forEach((s2) => {
+      s2.onclick = (e) => e.stopPropagation();
+      s2.onchange = () => {
+        const L = sorted(it, s2.dataset.p);
+        const k = L[+s2.dataset.i];
+        if (k) { k.e = s2.value; paintTimeline(); status('التخفيف: ' + (k.e === 'ease' ? 'ناعم' : 'خطي')); }
+      };
+    });
+  }
+  const _mount = V33.mount;
+  V33.mount = function () { _mount.apply(null, arguments); try { mountKfUI(); } catch (e) {} };
+
+  /* ---- keyframe markers on the timeline clip ---- */
+  const _paint = paintTimeline;
+  paintTimeline = function () {
+    _paint.apply(null, arguments);
+    try {
+      document.querySelectorAll('#tl-body .kf-dot').forEach((n) => n.remove());
+      (S.clips || []).forEach((c) => {
+        if (!c.kf) return;
+        const el = document.querySelector('#tl-body .clip[data-id="' + c.id + '"]');
+        if (!el) return;
+        const tl = timed().find((x) => x.id === c.id);
+        if (!tl) return;
+        const ts = new Set();
+        Object.keys(c.kf).forEach((p) => c.kf[p].forEach((k) => ts.add(+k.t.toFixed(3))));
+        ts.forEach((t) => {
+          const d = document.createElement('span');
+          d.className = 'kf-dot';
+          d.style.left = (t * S.pxPerSec) + 'px';
+          el.appendChild(d);
+        });
+      });
+    } catch (e) {}
+  };
+  window.__kfDebug = () => {
+    const it = S.clips.find((c) => c.id === S.sel) || S.clips[0];
+    return it ? { id: it.id, kf: it.kf || {}, tf: it.tf || {}, t: S.t } : null;
+  };
+  window.__kfAdd = (p, t, v, e) => { const it = S.clips.find((c) => c.id === S.sel) || S.clips[0]; if (!it) return; list(it, p).push({ t, v, e: e || 'linear' }); applyKFs(); paintTimeline(); };
 })();
 
 </script>
