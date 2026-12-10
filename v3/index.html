@@ -1573,7 +1573,34 @@ async function exportVideo() {
       if (!c.gap && !c.audioDetached && si != null && metas[si] && metas[si].hasAudio && trkAudioOk(c)) {
         F.push(`[${si}:a]atrim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},asetpts=PTS-STARTPTS,volume=${window.__clipVol ? window.__clipVol(c) : 1}[a${i}]`);
       } else {
-        F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
+        /* detached audio clips keep their own place on the timeline in the render */
+        const audOk = (ac) => {
+          const tr = (S.tracks || []).find((x) => x.id === ac.track) || {};
+          const solos = (S.tracks || []).filter((x) => x.kind === 'audio' && x.solo);
+          if (tr.muted) return false;
+          if (solos.length && !tr.solo) return false;
+          return true;
+        };
+        const detached = c.gap ? [] : timed().filter((x) => x.kind === 'audio' && x.tl0 < c.tl1 && x.tl1 > c.tl0 && audOk(x));
+        const labels = [];
+        detached.forEach((ac, j) => {
+          const k = ac.srcId != null && srcIdx.has(ac.srcId) ? srcIdx.get(ac.srcId) : null;
+          if (k == null) return;
+          const ovS = Math.max(c.tl0, ac.tl0), ovE = Math.min(c.tl1, ac.tl1);
+          if (ovE - ovS < 0.02) return;
+          const sS = ac.start + (ovS - ac.tl0), sE = sS + (ovE - ovS);
+          const delay = Math.round((ovS - c.tl0) * 1000);
+          const vol = Math.pow(10, (ac.gain || 0) / 20).toFixed(2);
+          F.push(`[${k}:a]atrim=start=${sS.toFixed(3)}:end=${sE.toFixed(3)},asetpts=PTS-STARTPTS,volume=${vol},adelay=${delay}|${delay},apad,atrim=0:${d},asetpts=PTS-STARTPTS[ad${i}_${j}]`);
+          labels.push(`ad${i}_${j}`);
+        });
+        if (labels.length === 1) {
+          F.push(`[${labels[0]}]anull[a${i}]`);
+        } else if (labels.length > 1) {
+          F.push(`${labels.map((l) => `[${l}]`).join('')}amix=inputs=${labels.length}:normalize=0,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
+        } else {
+          F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
+        }
       }
     });
     const nSeg = segs.length;
