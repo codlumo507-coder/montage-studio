@@ -490,6 +490,14 @@ body{background:#1d1d1d}
 .kf-x{color:#ff7b7b;cursor:pointer;padding:0 2px}
 .kf-dot{position:absolute;top:-5px;width:7px;height:7px;margin-left:-3px;transform:rotate(45deg);background:#ffd400;border:1px solid #7a6400;pointer-events:none}
 
+/* v45: keyframe state markers */
+.clip.kf-anim{box-shadow:inset 0 0 0 1px #f0b429;}
+.cap.kf-anim{box-shadow:inset 0 0 0 1px #f0b429;}
+.in.kf-val-anim{border-color:#f0b429 !important;background:rgba(240,180,41,.12) !important;}
+.kf-clr{cursor:pointer;padding:0 4px;margin-inline-start:4px;color:#ff8080;font-weight:700;}
+.kf-cp{cursor:pointer;padding:0 5px;}
+.kf-sw.on{background:#f0b429;color:#111;}
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -3977,6 +3985,7 @@ paintTimeline();
     for (let i = 0; i < L.length - 1; i++) {
       const a = L[i], b = L[i + 1];
       if (t >= a.t && t <= b.t) {
+        if (a.e === 'hold') return a.v;
         const f = (t - a.t) / (b.t - a.t || 1);
         return a.v + (b.v - a.v) * (a.e === 'ease' ? easeF(f) : f);
       }
@@ -4083,6 +4092,29 @@ paintTimeline();
     status('رحت لكي فريم عند ' + target.toFixed(2) + 'ث');
   }
 
+  /* ---- copy / paste a whole keyframe set ---- */
+  let kfClip = null;
+  function copyKfs(it) {
+    if (!it.kf || !Object.keys(it.kf).length) { status('مفيش كي فريمز تتنقل'); return; }
+    kfClip = { kf: JSON.parse(JSON.stringify(it.kf)), from: it.id };
+    status('اتنسخ ' + Object.keys(kfClip.kf).length + ' خصائص — روح لعنصر تاني ودوس 📋');
+  }
+  function pasteKfs(it) {
+    if (!kfClip) { status('مفيش حاجة منسوخة'); return; }
+    const t = +localOf(it).toFixed(3);
+    let anchor = Infinity;
+    Object.keys(kfClip.kf).forEach((p) => kfClip.kf[p].forEach((k) => { anchor = Math.min(anchor, k.t); }));
+    if (!isFinite(anchor)) return;
+    const off = t - anchor;
+    Object.keys(kfClip.kf).forEach((p) => {
+      kfClip.kf[p].forEach((k) => putKf(it, p, Math.max(0, k.t + off), k.v));
+      const L = list(it, p);
+      kfClip.kf[p].forEach((k) => { const hit = L.find((x) => Math.abs(x.t - Math.max(0, k.t + off)) < EPS); if (hit) hit.e = k.e; });
+    });
+    applyKFs(); paintTimeline(); renderProps();
+    status('اتلزقت الكي فريمز عند ' + t.toFixed(2) + 'ث');
+  }
+
   /* ---- properties panel: stopwatch + keyframe list ---- */
   function mountKfUI() {
     const block = $1('#tf-block');
@@ -4096,10 +4128,13 @@ paintTimeline();
     row.innerHTML = '<span class="kf-lbl">كي فريم</span>' + PROPS.map((p) => {
       const on = it.kf && it.kf[p] && it.kf[p].length;
       return '<button class="kf-sw' + (on ? ' on' : '') + '" data-p="' + p + '" type="button" title="حط كي فريم لـ' + LABEL[p] + ' عند المؤشر">⏱ ' + LABEL[p] + '</button>';
-    }).join('') + '<button class="kf-nav" data-d="-1" type="button" title="الكي فريم اللي قبل">◀</button><button class="kf-nav" data-d="1" type="button" title="الكي فريم اللي بعد">▶</button>';
+    }).join('') + '<button class="kf-nav" data-d="-1" type="button" title="الكي فريم اللي قبل">◀</button><button class="kf-nav" data-d="1" type="button" title="الكي فريم اللي بعد">▶</button>'
+      + '<button class="kf-cp" data-a="copy" type="button" title="انسخ كل الكي فريمز بتاعة العنصر">⧉</button>'
+      + '<button class="kf-cp" data-a="paste" type="button" title="الصق الكي فريمز عند المؤشر">📋</button>';
     block.appendChild(row);
     row.querySelectorAll('.kf-sw').forEach((b) => { b.onclick = () => addKf(it, b.dataset.p); });
     row.querySelectorAll('.kf-nav').forEach((b) => { b.onclick = () => jumpKf(+b.dataset.d); });
+    row.querySelectorAll('.kf-cp').forEach((b) => { b.onclick = () => (b.dataset.a === 'copy' ? copyKfs(it) : pasteKfs(it)); });
 
     /* editing a value on an animated property writes a stop at the playhead */
     const idMap = { 'tf-s': 's', 'tf-x': 'x', 'tf-y': 'y', 'tf-rot': 'rot', 'tf-op': 'op' };
@@ -4125,18 +4160,30 @@ paintTimeline();
         const vv = (p === 's' || p === 'op' || p === 'x' || p === 'y') ? Math.round(k.v * 100) + '%' : Math.round(k.v) + '°';
         html += '<span class="kf-chip' + (Math.abs(k.t - cur) < 0.06 ? ' cur' : '') + '" data-p="' + p + '" data-i="' + i + '" data-t="' + k.t + '">'
           + k.t.toFixed(2) + ' · ' + vv
-          + '<select class="kf-ease" data-p="' + p + '" data-i="' + i + '"><option value="linear"' + (k.e !== 'ease' ? ' selected' : '') + '>خطي</option><option value="ease"' + (k.e === 'ease' ? ' selected' : '') + '>ناعم</option></select>'
+          + '<select class="kf-ease" data-p="' + p + '" data-i="' + i + '"><option value="linear"' + (k.e !== 'ease' && k.e !== 'hold' ? ' selected' : '') + '>خطي</option><option value="ease"' + (k.e === 'ease' ? ' selected' : '') + '>ناعم</option><option value="hold"' + (k.e === 'hold' ? ' selected' : '') + '>تثبيت</option></select>'
           + '<b class="kf-x" data-p="' + p + '" data-i="' + i + '">×</b></span>';
       });
-      html += '</div>';
+      html += '<b class="kf-clr" data-p="' + p + '" title="امسح كل كي فريمز ' + LABEL[p] + '">⌫</b></div>';
     });
     box.innerHTML = html || '<p class="hint">مفيش كي فريمز — دوس ⏱ عند الوقت اللي عايزه.</p>';
     block.appendChild(box);
+    const tint = { 'tf-s': 's', 'tf-x': 'x', 'tf-y': 'y', 'tf-rot': 'rot', 'tf-op': 'op' };
+    Object.keys(tint).forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('kf-val-anim', !!(it.kf && (it.kf[tint[id]] || []).length > 1));
+    });
     box.querySelectorAll('.kf-chip').forEach((c) => {
       c.onclick = (e) => {
         if (e.target.classList.contains('kf-x') || e.target.classList.contains('kf-ease')) return;
         const tl = timed().find((x) => x.id === it.id);
         if (tl) { seek(tl.tl0 + parseFloat(c.dataset.t)); paintTimeline(); renderProps(); }
+      };
+    });
+    box.querySelectorAll('.kf-clr').forEach((c) => {
+      c.onclick = (e) => {
+        e.stopPropagation();
+        const pp = c.dataset.p;
+        if (it.kf && it.kf[pp]) { delete it.kf[pp]; applyKFs(); paintTimeline(); renderProps(); status('اتمسحت كل كي فريمز ' + LABEL[pp]); }
       };
     });
     box.querySelectorAll('.kf-x').forEach((x) => {
@@ -4180,6 +4227,7 @@ paintTimeline();
         if (!c.kf) return;
         const el = document.querySelector('#tl-body [data-id="' + c.id + '"]');
         if (!el) return;
+        if (Object.keys(c.kf).some((p) => (c.kf[p] || []).length > 1)) el.classList.add('kf-anim');
         const tl = timed().find((x) => x.id === c.id);
         const tl0 = tl ? tl.tl0 : (c.t0 || 0);
         const ts = new Set();
@@ -4224,9 +4272,14 @@ paintTimeline();
     for (let i = n - 2; i >= 0; i--) {
       const a = L[i], b = L[i + 1];
       const dt = b.t - a.t;
-      let f = dt > 0.0001 ? `min(max((t-${f4(a.t)})/${f4(dt)},0),1)` : '1';
-      if (a.e === 'ease') f = `if(lt(${f},0.5),2*(${f})*(${f}),1-pow(-2*(${f})+2,2)/2)`;
-      const seg = `(${f4(a.v)}+(${f4(b.v)}-${f4(a.v)})*(${f}))`;
+      let seg;
+      if (a.e === 'hold') {
+        seg = f4(a.v);
+      } else {
+        let f = dt > 0.0001 ? `min(max((t-${f4(a.t)})/${f4(dt)},0),1)` : '1';
+        if (a.e === 'ease') f = `if(lt(${f},0.5),2*(${f})*(${f}),1-pow(-2*(${f})+2,2)/2)`;
+        seg = `(${f4(a.v)}+(${f4(b.v)}-${f4(a.v)})*(${f}))`;
+      }
       cur = `if(lt(t,${f4(b.t)}),${seg},${cur})`;
     }
     if (L[0].t > 0.0001) cur = `if(lt(t,${f4(L[0].t)}),${f4(L[0].v)},${cur})`;
