@@ -1676,6 +1676,7 @@ async function exportVideo() {
     for (let i = 0; i < nSrc; i++) args.push('-i', 's' + i + '.mp4');
     brollUrls.forEach((_, i) => args.push('-i', `br${i}.mp4`));
     capNames.forEach((n) => args.push('-i', n));
+    try { window.__lastGraph = F.join(';'); window.__lastSegs = segs.map((c) => ({ dur: +c.dur.toFixed(3), tl0: +c.tl0.toFixed(3), tf: c.tf ? { s: +((c.tf.s == null ? 1 : c.tf.s)).toFixed(3), x: +(c.tf.x || 0).toFixed(3), y: +(c.tf.y || 0).toFixed(3) } : null, gap: !!c.gap })); } catch (e) {}
     args.push('-filter_complex', F.join(';'), '-map', '[vout]', '-map', '[aout]',
       '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '24', '-pix_fmt', 'yuv420p',
       '-c:a', 'aac', '-b:a', '128k', 'out.mp4');
