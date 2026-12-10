@@ -1564,7 +1564,7 @@ async function exportVideo() {
     (function expandKf() {
       const at = window.__kfAt;
       if (typeof at !== 'function') return;
-      const props = ['s', 'x', 'y', 'rot', 'op'];
+      const props = ['s', 'x', 'y', 'rot', 'op', 'vol'];
       const expanded = [];
       segs.forEach((c) => {
         const moving = c.gap ? [] : props.filter((p) => ((c.kf || {})[p] || []).length > 1);
@@ -1636,7 +1636,9 @@ async function exportVideo() {
         F.push(`[bg${i}]null[v${i}]`);
       }
       if (!c.gap && !c.audioDetached && si != null && metas[si] && metas[si].hasAudio && trkAudioOk(c)) {
-        F.push(`[${si}:a]atrim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},asetpts=PTS-STARTPTS,volume=${window.__clipVol ? window.__clipVol(c) : 1}[a${i}]`);
+        const vdb = (c.tf && c.tf.vol != null) ? (c.tf.vol + (((S.tracks || []).find((x) => x.id === c.track) || {}).gain || 0)) : null;
+        const volArg = vdb == null ? (window.__clipVol ? window.__clipVol(c) : 1) : Math.pow(10, vdb / 20).toFixed(3);
+        F.push(`[${si}:a]atrim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},asetpts=PTS-STARTPTS,volume=${volArg}[a${i}]`);
       } else {
         /* detached audio clips keep their own place on the timeline in the render */
         const audOk = (ac) => {
@@ -3969,8 +3971,8 @@ paintTimeline();
 /* ================= v43: transform keyframes ================= */
 (function v43() {
   const $1 = (q) => document.querySelector(q);
-  const PROPS = ['s', 'x', 'y', 'rot', 'op'];
-  const LABEL = { s: 'الحجم', x: 'X', y: 'Y', rot: 'الدوران', op: 'الشفافية' };
+  const PROPS = ['s', 'x', 'y', 'rot', 'op', 'vol'];
+  const LABEL = { s: 'الحجم', x: 'X', y: 'Y', rot: 'الدوران', op: 'الشفافية', vol: 'الصوت' };
   const EPS = 0.03;
 
   function list(it, p) { it.kf = it.kf || {}; return it.kf[p] || (it.kf[p] = []); }
@@ -4024,6 +4026,22 @@ paintTimeline();
       });
     });
   }
+  const _tfOf = tfOf;
+  tfOf = function (it) {
+    const t = _tfOf(it);
+    if (t && it && it.t0 === undefined && t.vol == null) t.vol = it.gain || 0;
+    return t;
+  };
+  const _cgv = clipGainValue;
+  clipGainValue = function (c) {
+    const base = _cgv(c);
+    if (!c || !c.kf || !(c.kf.vol || []).length) return base;
+    if (base === 0) return 0;
+    const v = kfVal(c, 'vol', localOf(c));
+    if (v == null) return base;
+    const t = (S.tracks || []).find((x) => x.id === c.track) || {};
+    return Math.pow(10, (v + (t.gain || 0)) / 20);
+  };
   window.__kfApply = applyKFs;
   window.__kfAt = (id, tAbs) => {
     const it = (S.clips || []).find((c) => c.id === id) || (S.caps || []).find((c) => c.id === id);
@@ -4125,25 +4143,28 @@ paintTimeline();
     block.querySelectorAll('.kf-row, .kf-list').forEach((n) => n.remove());
     const row = document.createElement('div');
     row.className = 'kf-row';
-    row.innerHTML = '<span class="kf-lbl">كي فريم</span>' + PROPS.map((p) => {
+    const uiProps = PROPS.filter((p) => !(cap && p === 'vol'));
+    row.innerHTML = '<span class="kf-lbl">كي فريم</span>' + uiProps.map((p) => {
       const on = it.kf && it.kf[p] && it.kf[p].length;
       return '<button class="kf-sw' + (on ? ' on' : '') + '" data-p="' + p + '" type="button" title="حط كي فريم لـ' + LABEL[p] + ' عند المؤشر">⏱ ' + LABEL[p] + '</button>';
     }).join('') + '<button class="kf-nav" data-d="-1" type="button" title="الكي فريم اللي قبل">◀</button><button class="kf-nav" data-d="1" type="button" title="الكي فريم اللي بعد">▶</button>'
       + '<button class="kf-cp" data-a="copy" type="button" title="انسخ كل الكي فريمز بتاعة العنصر">⧉</button>'
-      + '<button class="kf-cp" data-a="paste" type="button" title="الصق الكي فريمز عند المؤشر">📋</button>';
+      + '<button class="kf-cp" data-a="paste" type="button" title="الصق الكي فريمز عند المؤشر">📋</button>'
+      + (cap ? '' : '<input class="in num kf-volin" id="kf-vol" type="number" step="1" value="' + Math.round(tfOf(it).vol || 0) + '" title="مستوى الصوت dB — غيّره عند وقت تاني عشان يتحط كي فريم">');
     block.appendChild(row);
     row.querySelectorAll('.kf-sw').forEach((b) => { b.onclick = () => addKf(it, b.dataset.p); });
     row.querySelectorAll('.kf-nav').forEach((b) => { b.onclick = () => jumpKf(+b.dataset.d); });
     row.querySelectorAll('.kf-cp').forEach((b) => { b.onclick = () => (b.dataset.a === 'copy' ? copyKfs(it) : pasteKfs(it)); });
 
     /* editing a value on an animated property writes a stop at the playhead */
-    const idMap = { 'tf-s': 's', 'tf-x': 'x', 'tf-y': 'y', 'tf-rot': 'rot', 'tf-op': 'op' };
+    const idMap = { 'tf-s': 's', 'tf-x': 'x', 'tf-y': 'y', 'tf-rot': 'rot', 'tf-op': 'op', 'kf-vol': 'vol' };
     block.oninput = (e) => {
       const pp = idMap[e.target && e.target.id];
       if (!pp) return;
       if (!it.kf || !it.kf[pp] || !it.kf[pp].length) return;
       const v = tfOf(it)[pp];
       if (v == null) return;
+      if (pp === 'vol') it.gain = v;
       putKf(it, pp, localOf(it), v);
       paintTimeline(); renderProps();
     };
@@ -4152,12 +4173,12 @@ paintTimeline();
     box.className = 'kf-list';
     const cur = +localOf(it).toFixed(2);
     let html = '';
-    PROPS.forEach((p) => {
+    uiProps.forEach((p) => {
       const L = sorted(it, p);
       if (!L.length) return;
       html += '<div class="kf-line"><span class="kf-p">' + LABEL[p] + '</span>';
       L.forEach((k, i) => {
-        const vv = (p === 's' || p === 'op' || p === 'x' || p === 'y') ? Math.round(k.v * 100) + '%' : Math.round(k.v) + '°';
+        const vv = p === 'vol' ? k.v.toFixed(1) + 'dB' : (p === 's' || p === 'op' || p === 'x' || p === 'y') ? Math.round(k.v * 100) + '%' : Math.round(k.v) + '°';
         html += '<span class="kf-chip' + (Math.abs(k.t - cur) < 0.06 ? ' cur' : '') + '" data-p="' + p + '" data-i="' + i + '" data-t="' + k.t + '">'
           + k.t.toFixed(2) + ' · ' + vv
           + '<select class="kf-ease" data-p="' + p + '" data-i="' + i + '"><option value="linear"' + (k.e !== 'ease' && k.e !== 'hold' ? ' selected' : '') + '>خطي</option><option value="ease"' + (k.e === 'ease' ? ' selected' : '') + '>ناعم</option><option value="hold"' + (k.e === 'hold' ? ' selected' : '') + '>تثبيت</option></select>'
