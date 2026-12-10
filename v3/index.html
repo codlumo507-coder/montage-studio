@@ -1082,9 +1082,13 @@ function clipAt(t) {
   return pool[0];
 }
 
+function tlEnd() {
+  const d = Math.max(1, totalDur());
+  return d + Math.max(6, d * 0.4);
+}
 function paintTimeline() {
   const px = S.pxPerSec;
-  const total = Math.max(1, totalDur());
+  const total = tlEnd();
   const w = Math.max(320, total * px);
   $('#ruler').style.width = w + 'px';
   $('#ruler').innerHTML = '';
@@ -1119,10 +1123,12 @@ function paintTimeline() {
     tc.appendChild(el);
   });
   $('#playhead').style.left = S.t * px + 'px';
-  $('#tc').textContent = `${fmt(S.t)} / ${fmt(total)}`;
+  $('#tc').textContent = `${fmt(S.t)} / ${fmt(totalDur())}`;
 }
 function seek(t) {
-  S.t = clamp(t, 0, Math.max(0, totalDur()));
+  S.t = clamp(t, 0, Math.max(0, tlEnd()));
+  $('#playhead').style.left = S.t * S.pxPerSec + 'px';
+  $('#tc').textContent = `${fmt(S.t)} / ${fmt(totalDur())}`;
   const c = clipAt(S.t);
   const src = $('#v-src'), br = $('#v-broll');
   if (!c) return;
@@ -3701,6 +3707,54 @@ paintTimeline();
     paintTimeline();
     if (typeof status === 'function') status(n ? 'اتحدد ' + n + ' عنصر' : 'مفيش اختيار');
   });
+})();
+
+/* ================= v42: timeline runs past the last clip, auto-scroll, adaptive default widths ================= */
+(function v42() {
+  const $1 = (q) => document.querySelector(q);
+  const body = $1('#tl-body');
+  if (body) {
+    /* ---- auto-scroll while dragging the playhead or a clip at the edge ---- */
+    let held = false;
+    document.addEventListener('pointerdown', (e) => {
+      if (e.target.closest && e.target.closest('#tl-body,#ruler,#playhead,.tl-wrap')) held = true;
+    }, true);
+    const release = () => { held = false; };
+    window.addEventListener('pointerup', release, true);
+    window.addEventListener('pointercancel', release, true);
+
+    window.addEventListener('pointermove', (e) => {
+      if (!held) return;
+      const r = body.getBoundingClientRect();
+      const M = 46, STEP = 22;
+      let d = 0;
+      if (e.clientX > r.right - M && e.clientX < r.right + 80) d = STEP;
+      else if (e.clientX < r.left + M && e.clientX > r.left - 80) d = -STEP;
+      if (!d) return;
+      const before = body.scrollLeft;
+      body.scrollLeft = Math.max(0, before + d);
+      const sc = body.scrollLeft - before;
+      if (sc && typeof drag !== 'undefined' && drag) drag.x -= sc;
+    }, true);
+  }
+
+  /* ---- default panel widths: narrow windows give the monitor and timeline the room ---- */
+  const root = document.documentElement;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('nle-layout-v1') || '{}'); } catch (e) { saved = {}; }
+  const applyWidths = () => {
+    const w = window.innerWidth;
+    if (!saved.bin) {
+      const bw = w < 1500 ? Math.max(196, Math.round(w * 0.155)) : 280;
+      root.style.setProperty('--bin-w', bw + 'px');
+    }
+    if (!saved.insp) {
+      const iw = w < 1500 ? Math.max(214, Math.round(w * 0.17)) : 300;
+      root.style.setProperty('--insp-w', iw + 'px');
+    }
+  };
+  applyWidths();
+  window.addEventListener('resize', applyWidths);
 })();
 
 </script>
