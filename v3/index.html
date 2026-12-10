@@ -1423,6 +1423,7 @@ async function exportVideo() {
   try {
     const s1 = step('بجهّز المشاهد'); s1.active();
     const tl = timed().filter((c) => trkVisible(c));
+    if (!tl.length) { const d0 = Math.max(0.5, totalDur()); tl.push({ gap: true, dur: d0, tl0: 0, tl1: d0 }); }
     const W = S.media.W, H = S.media.H, fps = S.media.fps;
     const brollUrls = [...new Set(tl.filter((c) => c.kind === 'broll').map((c) => c.url))];
     const brollIdx = new Map();
