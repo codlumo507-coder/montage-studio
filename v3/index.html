@@ -4600,7 +4600,7 @@ paintTimeline();
     });
     g.addEventListener('pointermove', (e) => {
       if (!drag) return;
-      apply(drag.h - (e.clientY - drag.y));
+      apply(drag.h + (e.clientY - drag.y));
       e.preventDefault();
     });
     const end = () => { if (drag) { drag = null; try { paintTimeline(); } catch (e) {} } };
