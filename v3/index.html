@@ -2845,6 +2845,8 @@ document.addEventListener('click', (e) => {
 /* ---- painting: distribute clips to their tracks, draw linked audio bars ---- */
 const _paintTL4 = paintTimeline;
 paintTimeline = function () {
+  (S.clips || []).forEach((c) => { if (!c.track) c.track = c.kind === 'broll' ? 'v2' : 'v1'; });
+  (S.caps || []).forEach((c) => { if (!c.track) c.track = 'c1'; });
   const body = $('#tl-body');
   if (body) body.querySelectorAll('.track').forEach((t) => t.querySelectorAll('.clip,.cap').forEach((n) => n.remove()));
   _paintTL4.apply(null, arguments);
