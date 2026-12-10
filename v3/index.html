@@ -406,6 +406,16 @@ body{background:#1d1d1d}
   .toolstrip{flex-direction:row;padding:2px;overflow-x:auto}
 }
 
+/* v37b: force Premiere panel positions (chrome LTR, panel content RTL) */
+.menubar,.wsbar,.ws-grid,.statusbar{direction:ltr}
+.col{direction:ltr}
+.pane,.pane *{direction:rtl}
+.pane .tc,.pane .mon-tc,.pane .mon-dur,.pane .db,.pane .tt,.pane .scope-legend,.pane .meter-lbl{direction:ltr}
+.tl-grid{direction:ltr}
+.tl-heads{direction:ltr}
+.tl-heads .th{direction:rtl}
+.col-left .bin{display:flex;flex-direction:column}
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -2713,7 +2723,10 @@ function trkVideos() { return S.tracks.filter((t) => t.kind === 'video'); }
 function trkAudios() { return S.tracks.filter((t) => t.kind === 'audio'); }
 function trkCaps() { return S.tracks.filter((t) => t.kind === 'cap'); }
 function trkOrdered() {
-  return trkVideos().slice().reverse().concat(trkAudios(), trkCaps());
+  const num = (t) => parseInt(String(t.name).slice(1), 10) || 0;
+  const v = trkVideos().slice().sort((a, b) => num(b) - num(a));
+  const a = trkAudios().slice().sort((x, y) => num(x) - num(y));
+  return v.concat(a, trkCaps());
 }
 function trkName(id) { const t = trkById(id); return t ? t.name : '—'; }
 function trkAudioFor(c) {
