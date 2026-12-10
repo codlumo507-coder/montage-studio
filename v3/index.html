@@ -266,6 +266,15 @@ body{overflow:hidden}
 .tf-block h3{margin-bottom:2px}
 @media (max-height:700px){ .keys{display:none} }
 
+/* collapsible shortcuts so the properties panel gets the room */
+.keys-det{padding:6px 10px 8px;border-top:1px solid var(--line);flex:0 0 auto}
+.keys-det summary{cursor:pointer;color:var(--mut);font-weight:800;font-size:11px;list-style:none}
+.keys-det summary::-webkit-details-marker{display:none}
+.keys-det summary::before{content:'▸ ';color:var(--acc)}
+.keys-det[open] summary::before{content:'▾ '}
+.keys-det .keys{border:0;max-height:170px;overflow-y:auto;padding:6px 0 0;display:grid;gap:4px;font-size:11.5px}
+.insp-body{scrollbar-width:thin;scrollbar-color:#2b3a55 transparent}
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -2126,6 +2135,23 @@ async function capPngTight(cap) {
 }
 
 if ($('#btn-addcap')) $('#btn-addcap').onclick = addCaptionAtPlayhead;
+
+
+/* shortcuts become a collapsible strip so the properties panel has room */
+(function collapseKeys() {
+  const keys = document.querySelector('.keys');
+  if (!keys || document.getElementById('keys-det')) return;
+  const prev = keys.previousElementSibling;
+  const det = document.createElement('details');
+  det.id = 'keys-det';
+  det.className = 'keys-det';
+  const sum = document.createElement('summary');
+  sum.textContent = 'اختصارات الكيبورد';
+  keys.parentElement.insertBefore(det, keys);
+  det.appendChild(sum);
+  det.appendChild(keys);
+  if (prev && prev.classList && prev.classList.contains('pane-h')) prev.remove();
+})();
 
 
 /* ================= v3.4: interchange export (FCP7 XML / FCPXML / EDL) ================= */
