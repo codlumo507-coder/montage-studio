@@ -498,6 +498,13 @@ body{background:#1d1d1d}
 .kf-cp{cursor:pointer;padding:0 5px;}
 .kf-sw.on{background:#f0b429;color:#111;}
 
+/* v46: monitor gets real height, resizable seam, remembered */
+.monitor{min-height:clamp(240px, 40vh, 620px);}
+.tl-area{height:var(--tl-h,270px);max-height:calc(100vh - 300px);}
+#tl-split{position:absolute;left:0;right:0;bottom:0;height:8px;cursor:row-resize;z-index:6;background:linear-gradient(180deg,transparent,rgba(240,180,41,.35));border-bottom-left-radius:12px;border-bottom-right-radius:12px;}
+#tl-split:hover{background:linear-gradient(180deg,transparent,rgba(240,180,41,.75));}
+.monitor .canvas{min-height:0;}
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -4551,6 +4558,73 @@ paintTimeline();
     g.anim = g.dynS || g.dynRot || g.dynPos || !!g.fade;
     return g;
   };
+})();
+
+/* v45 placeholder: presets land here */
+
+/* ================= v46: a monitor with real height, resizable and remembered ================= */
+(function v46() {
+  const root = document.documentElement;
+  const KEY = 'monTlH';
+  function apply(tlH) {
+    const vh = window.innerHeight || 800;
+    const minMon = 240;
+    const maxTl = Math.max(160, vh - 53 - minMon - 40);
+    const h = Math.max(160, Math.min(maxTl, Math.round(tlH)));
+    root.style.setProperty('--tl-h', h + 'px');
+    try { localStorage.setItem(KEY, String(h)); } catch (e) {}
+    return h;
+  }
+  let saved = null;
+  try { saved = parseInt(localStorage.getItem(KEY) || '', 10); } catch (e) {}
+  apply(isFinite(saved) ? saved : Math.round(window.innerHeight * 0.34));
+  window.addEventListener('resize', () => {
+    let cur = null;
+    try { cur = parseInt(localStorage.getItem(KEY) || '', 10); } catch (e) {}
+    apply(isFinite(cur) ? cur : Math.round(window.innerHeight * 0.34));
+  });
+
+  /* drag the seam under the monitor to trade height between monitor and timeline */
+  const mon = document.querySelector('.monitor');
+  if (mon) {
+    mon.style.position = 'relative';
+    const g = document.createElement('div');
+    g.id = 'tl-split';
+    g.title = 'اسحب لتغيير ارتفاع المونيتور';
+    mon.appendChild(g);
+    let drag = null;
+    g.addEventListener('pointerdown', (e) => {
+      drag = { y: e.clientY, h: parseInt(getComputedStyle(root).getPropertyValue('--tl-h')) || 270 };
+      try { g.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    g.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      apply(drag.h - (e.clientY - drag.y));
+      e.preventDefault();
+    });
+    const end = () => { if (drag) { drag = null; try { paintTimeline(); } catch (e) {} } };
+    g.addEventListener('pointerup', end);
+    g.addEventListener('pointercancel', end);
+  }
+
+  /* the preview canvas always matches its box, so the frame fills the space it has */
+  const cv = document.getElementById('pv');
+  const host = document.getElementById('canvas');
+  if (cv && host) {
+    const fit = () => {
+      const r = host.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(120, Math.round((r.width - 16) * dpr));
+      const h = Math.max(120, Math.round((r.height - 16) * dpr));
+      if (Math.abs(cv.width - w) > 2 || Math.abs(cv.height - h) > 2) { cv.width = w; cv.height = h; }
+    };
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(host);
+    window.addEventListener('resize', fit);
+    setTimeout(fit, 300);
+    setInterval(fit, 1500);
+    window.__monFit = fit;
+  }
 })();
 
 </script>
