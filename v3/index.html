@@ -3795,7 +3795,8 @@ paintTimeline();
       if (inside) {
         const want = c.start + (S.t - tl.tl0);
         if (S.playing) {
-          if (!n.el.seeking && !n.el.paused && Math.abs(n.el.currentTime - want) > 0.6) n.el.currentTime = want;
+          const drift = Math.abs(n.el.currentTime - want);
+          if (drift > 0.6 && !n.el.seeking) { n.el.currentTime = want; if (!n.el.paused) n.el.play().catch(() => {}); }
           if (n.el.paused) { if (!n.el.seeking) n.el.currentTime = want; n.el.play().catch(() => {}); }
         } else {
           if (!n.el.paused) n.el.pause();
