@@ -3815,6 +3815,33 @@ paintTimeline();
   };
 })();
 
+/* ===== v42c: playback never leaves a frozen element behind ===== */
+(function v42c() {
+  const $1 = (q) => document.querySelector(q);
+  const elFor = (c) => (c && c.kind === 'broll' ? $1('#v-broll') : $1('#v-src'));
+  const _seek = seek;
+  seek = function (t) {
+    if (S.playing) {
+      const c = clipAt(t);
+      const el = elFor(c);
+      if (el && el.paused) {
+        S.t = Math.min(t, tlEnd());
+        $1('#playhead').style.left = S.t * S.pxPerSec + 'px';
+        $1('#tc').textContent = fmt(S.t) + ' / ' + fmt(totalDur());
+        el.play().catch(() => {});
+        return;
+      }
+    }
+    return _seek.apply(null, arguments);
+  };
+  setInterval(() => {
+    if (!S.playing) return;
+    const c = clipAt(S.t);
+    const el = elFor(c);
+    if (el && el.paused) el.play().catch(() => {});
+  }, 200);
+})();
+
 </script>
 </body>
 </html>
