@@ -505,6 +505,19 @@ body{background:#1d1d1d}
 #tl-split:hover{background:linear-gradient(180deg,transparent,rgba(240,180,41,.75));}
 .monitor .canvas{min-height:0;}
 
+/* v47: transitions bin + badges */
+.trans-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.trans-card{background:#0e1219;border:1px solid #1b2231;border-radius:8px;padding:5px;cursor:grab;text-align:center}
+.trans-card canvas{width:100%;height:auto;border-radius:5px;display:block}
+.trans-card span{font-size:10.5px;color:var(--mut);display:block;margin-top:3px}
+.trans-card:hover{border-color:#f0b429}
+.trans-card.dragging{opacity:.6}
+.clip.joint-hi{outline:2px solid #f0b429;outline-offset:-2px}
+.trans-badge{position:absolute;top:-2px;height:14px;background:linear-gradient(180deg,#f0b429,#c98a12);border-radius:3px;z-index:7;display:flex;align-items:center;justify-content:center;cursor:ew-resize}
+.trans-badge .tb-lbl{font-size:9px;color:#141414;font-weight:800;pointer-events:none;white-space:nowrap;overflow:hidden}
+.trans-badge .tb-h{position:absolute;top:0;bottom:0;width:4px;background:rgba(0,0,0,.35);cursor:ew-resize}
+.trans-badge .tb-h.l{left:0}.trans-badge .tb-h.r{right:0}
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -4716,6 +4729,283 @@ paintTimeline();
     setInterval(fit, 1500);
     window.__monFit = fit;
   }
+})();
+
+/* ================= v47: transitions bin (tier 1) ================= */
+(function v47() {
+  const q = (s) => document.querySelector(s);
+  const T = [
+    { id: 'dissolve', ar: 'ديسولف', xf: 'fade' },
+    { id: 'dipBlack', ar: 'أسود', xf: 'fadeblack' },
+    { id: 'dipWhite', ar: 'أبيض', xf: 'fadewhite' },
+    { id: 'pushL', ar: 'دفع لشمال', xf: 'slideleft' },
+    { id: 'pushR', ar: 'دفع ليمين', xf: 'slideright' },
+    { id: 'pushU', ar: 'دفع لفوق', xf: 'slideup' },
+    { id: 'pushD', ar: 'دفع لتحت', xf: 'slidedown' },
+    { id: 'wipeL', ar: 'مسح لشمال', xf: 'wipeleft' },
+    { id: 'wipeR', ar: 'مسح ليمين', xf: 'wiperight' },
+    { id: 'wipeU', ar: 'مسح لفوق', xf: 'wipeup' },
+    { id: 'wipeD', ar: 'مسح لتحت', xf: 'wipedown' },
+  ];
+  const KIND = (id) => T.find((x) => x.id === id) || T[0];
+  function trans() { if (!Array.isArray(S.trans)) S.trans = []; return S.trans; }
+  function joints() {
+    const out = [];
+    const tl = timed();
+    const byTrack = {};
+    tl.forEach((c) => { if (c.kind === 'audio') return; (byTrack[c.track || 'V1'] = byTrack[c.track || 'V1'] || []).push(c); });
+    Object.keys(byTrack).forEach((tr) => {
+      const list = byTrack[tr].sort((a, b) => a.tl0 - b.tl0);
+      for (let i = 0; i < list.length - 1; i++) {
+        const a = list[i], b = list[i + 1];
+        if (Math.abs(b.tl0 - a.tl1) < 0.14) out.push({ a, b, t: b.tl0, track: tr });
+      }
+    });
+    return out;
+  }
+  function forClip(id) { return trans().find((x) => x.clipId === id) || null; }
+  function region(tAbs) {
+    const list = trans();
+    for (const x of list) {
+      const j = joints().find((k) => k.b.id === x.clipId);
+      if (!j) continue;
+      const d = Math.max(0.1, Math.min(x.dur || 0.6, j.a.dur, j.b.dur));
+      const t0 = j.b.tl0 - d;
+      if (tAbs >= t0 && tAbs < j.b.tl0) return { a: j.a, b: j.b, d, t0, p: (tAbs - t0) / d, kind: x.kind, rec: x };
+    }
+    return null;
+  }
+  window.__transRegion = region;
+  window.__transJoints = () => joints().map((j) => ({ a: j.a.id, b: j.b.id, t: +j.t.toFixed(3), track: j.track }));
+  window.__transApply = (clipId, kind, dur) => {
+    const j = joints().find((k) => k.b.id === clipId);
+    if (!j) return { ok: false, why: 'no joint' };
+    const list = trans().filter((x) => x.clipId !== clipId);
+    const d = Math.max(0.15, Math.min(dur || 0.6, Math.min(j.a.dur, j.b.dur) - 0.05));
+    list.push({ id: 'tr' + Math.random().toString(36).slice(2, 7), clipId, kind: kind || 'dissolve', dur: d });
+    S.trans = list;
+    paintTimeline();
+    status('اتحط انتقال "' + KIND(kind).ar + '" عند الوصلة — ' + d.toFixed(2) + 'ث');
+    return { ok: true, dur: d };
+  };
+
+  /* ---------- preview: draw both sides across the joint ---------- */
+  const $v = (s) => document.querySelector(s);
+  function prep() {
+    const R = region(S.t);
+    const vs = $v('#v-src'), vb = $v('#v-broll');
+    if (!vs || !vb) return;
+    if (!R) return;
+    const setEl = (el, c) => {
+      const url = c.url || (S.sources[0] && S.sources[0].url) || '';
+      if (url && el.dataset.url !== url) { el.dataset.url = url; el.src = url; }
+      el.classList.remove('hidden');
+    };
+    setEl(vs, R.a); setEl(vb, R.b);
+    const ta = R.a.start + (S.t - R.a.tl0);
+    if (Math.abs(vs.currentTime - ta) > 0.2) { try { vs.currentTime = Math.max(0, ta); } catch (e) {} }
+    const tb = R.b.start + Math.max(0, S.t - R.t0);
+    if (Math.abs(vb.currentTime - tb) > 0.2) { try { vb.currentTime = Math.max(0, tb); } catch (e) {} }
+  }
+  function blend(ctx, cv, R) {
+    const box = frameBox(cv);
+    const p = Math.max(0, Math.min(1, R.p));
+    const el = $v('#v-broll');
+    const t = tfOf(R.b);
+    const k = R.kind;
+    ctx.save();
+    if (k === 'dipBlack' || k === 'dipWhite') {
+      const mid = 1 - Math.abs(2 * p - 1);
+      ctx.fillStyle = k === 'dipBlack' ? 'rgba(0,0,0,' + mid.toFixed(3) + ')' : 'rgba(255,255,255,' + mid.toFixed(3) + ')';
+      ctx.fillRect(box.x, box.y, box.w, box.h);
+      if (p > 0.5 && el && el.readyState >= 2) {
+        ctx.globalAlpha = (p - 0.5) * 2;
+        const dw = box.w * (t.s || 1), dh = box.h * (t.s || 1);
+        try { ctx.drawImage(el, box.x + t.x * box.w - dw / 2, box.y + t.y * box.h - dh / 2, dw, dh); } catch (e) {}
+      }
+    } else if (k.indexOf('push') === 0) {
+      const dir = k.slice(4);
+      const dx = dir === 'L' ? -p * box.w : dir === 'R' ? p * box.w : 0;
+      const dy = dir === 'U' ? -p * box.h : dir === 'D' ? p * box.h : 0;
+      const dw = box.w * (t.s || 1), dh = box.h * (t.s || 1);
+      if (el && el.readyState >= 2) {
+        const offX = dir === 'L' ? box.w : dir === 'R' ? -box.w : 0;
+        const offY = dir === 'U' ? box.h : dir === 'D' ? -box.h : 0;
+        try { ctx.drawImage(el, box.x + t.x * box.w - dw / 2 + offX * (1 - p) + dx * 0, box.y + t.y * box.h - dh / 2 + offY * (1 - p), dw, dh); } catch (e) {}
+      }
+    } else if (k.indexOf('wipe') === 0) {
+      const dir = k.slice(4);
+      ctx.beginPath();
+      if (dir === 'L') ctx.rect(box.x + box.w * (1 - p), box.y, box.w * p, box.h);
+      else if (dir === 'R') ctx.rect(box.x, box.y, box.w * p, box.h);
+      else if (dir === 'U') ctx.rect(box.x, box.y + box.h * (1 - p), box.w, box.h * p);
+      else ctx.rect(box.x, box.y, box.w, box.h * p);
+      ctx.clip();
+      if (el && el.readyState >= 2) {
+        const dw = box.w * (t.s || 1), dh = box.h * (t.s || 1);
+        try { ctx.drawImage(el, box.x + t.x * box.w - dw / 2, box.y + t.y * box.h - dh / 2, dw, dh); } catch (e) {}
+      }
+    } else {
+      ctx.globalAlpha = p;
+      if (el && el.readyState >= 2) {
+        const dw = box.w * (t.s || 1), dh = box.h * (t.s || 1);
+        try { ctx.drawImage(el, box.x + t.x * box.w - dw / 2, box.y + t.y * box.h - dh / 2, dw, dh); } catch (e) {}
+      }
+    }
+    ctx.restore();
+  }
+  const _seekT = seek;
+  seek = function () { const r = _seekT.apply(null, arguments); try { prep(); } catch (e) {} return r; };
+  const _drawT = V33.draw;
+  V33.draw = function (ctx, cv) {
+    const R = region(S.t);
+    const r = _drawT.apply(this, arguments);
+    if (R) { try { blend(ctx, cv, R); } catch (e) {} }
+    return r;
+  };
+
+  /* ---------- badges on the timeline, with draggable duration ---------- */
+  const _paintT = paintTimeline;
+  paintTimeline = function () {
+    _paintT.apply(null, arguments);
+    try {
+      document.querySelectorAll('#tl-body .trans-badge').forEach((n) => n.remove());
+      trans().forEach((x) => {
+        const j = joints().find((k) => k.b.id === x.clipId);
+        if (!j) return;
+        const el = document.querySelector('#tl-body .clip[data-id="' + j.a.id + '"]');
+        if (!el) return;
+        const d = Math.max(0.1, Math.min(x.dur || 0.6, j.a.dur, j.b.dur));
+        const b = document.createElement('div');
+        b.className = 'trans-badge';
+        b.dataset.clip = x.clipId;
+        b.style.left = ((j.b.tl0 - d) * S.pxPerSec) + 'px';
+        b.style.width = (d * S.pxPerSec) + 'px';
+        b.innerHTML = '<span class="tb-lbl">' + KIND(x.kind).ar + '</span><b class="tb-h l"></b><b class="tb-h r"></b>';
+        el.parentNode.appendChild(b);
+      });
+      document.querySelectorAll('#tl-body .trans-badge .tb-h').forEach((h) => {
+        h.addEventListener('pointerdown', (e) => {
+          const badge = h.parentNode;
+          const clipId = badge.dataset.clip;
+          const rec = trans().find((z) => z.clipId === clipId);
+          if (!rec) return;
+          const start = e.clientX, d0 = rec.dur;
+          const move = (ev) => {
+            const dd = (ev.clientX - start) / S.pxPerSec;
+            rec.dur = Math.max(0.15, Math.min(4, d0 + (h.classList.contains('r') ? dd : -dd)));
+            paintTimeline();
+          };
+          const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); status('مدة الانتقال: ' + rec.dur.toFixed(2) + 'ث'); };
+          window.addEventListener('pointermove', move);
+          window.addEventListener('pointerup', up);
+          e.stopPropagation(); e.preventDefault();
+        });
+      });
+    } catch (e) {}
+  };
+
+  /* ---------- the bin ---------- */
+  function thumb(kind) {
+    const cv = document.createElement('canvas');
+    cv.width = 96; cv.height = 54;
+    const c = cv.getContext('2d');
+    const A = '#2f6f8f', B = '#c9762b';
+    c.fillStyle = A; c.fillRect(0, 0, 96, 54);
+    c.fillStyle = B;
+    if (kind === 'dipBlack' || kind === 'dipWhite') {
+      c.globalAlpha = 0.45; c.fillRect(0, 0, 96, 54);
+      c.globalAlpha = 1; c.fillStyle = kind === 'dipBlack' ? '#000' : '#fff'; c.fillRect(0, 22, 96, 10);
+    } else if (kind.indexOf('push') === 0) {
+      c.fillRect(kind === 'pushL' ? 40 : kind === 'pushR' ? 56 : 0, kind === 'pushU' ? 26 : kind === 'pushD' ? 28 : 0, kind === 'pushU' || kind === 'pushD' ? 96 : 40, kind === 'pushU' || kind === 'pushD' ? 26 : 54);
+      c.strokeStyle = '#fff'; c.beginPath();
+      if (kind === 'pushL') { c.moveTo(56, 27); c.lineTo(44, 27); } else if (kind === 'pushR') { c.moveTo(40, 27); c.lineTo(52, 27); }
+      else if (kind === 'pushU') { c.moveTo(48, 34); c.lineTo(48, 22); } else { c.moveTo(48, 20); c.lineTo(48, 32); }
+      c.stroke();
+    } else if (kind.indexOf('wipe') === 0) {
+      c.globalAlpha = 0.9;
+      if (kind === 'wipeL') c.fillRect(48, 0, 48, 54);
+      else if (kind === 'wipeR') c.fillRect(0, 0, 48, 54);
+      else if (kind === 'wipeU') c.fillRect(0, 27, 96, 27);
+      else c.fillRect(0, 0, 96, 27);
+    } else {
+      c.globalAlpha = 0.5; c.fillRect(0, 0, 96, 54);
+    }
+    c.globalAlpha = 1;
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 40, 96, 14);
+    return cv;
+  }
+  function mountBin() {
+    const tabs = q('#insp-tabs');
+    if (!tabs || q('#insp-trans')) return;
+    const btn = document.createElement('button');
+    btn.className = 'ptab';
+    btn.type = 'button';
+    btn.dataset.insp = 'trans';
+    btn.textContent = 'الانتقالات';
+    tabs.appendChild(btn);
+    const panel = document.createElement('div');
+    panel.id = 'insp-trans';
+    panel.className = 'insp-body hidden';
+    panel.innerHTML = '<h4 style="margin:2px 0 8px">مكتبة الانتقالات</h4>'
+      + '<p class="hint">اسحب الانتقال على وصلة بين مقطعين في التايملاين، أو اختار المقطع التاني ودوس عليه.</p>'
+      + '<div class="trans-grid" id="trans-grid"></div>';
+    q('#insp').parentNode.insertBefore(panel, q('#insp'));
+    const grid = panel.querySelector('#trans-grid');
+    T.forEach((k) => {
+      const card = document.createElement('div');
+      card.className = 'trans-card';
+      card.dataset.kind = k.id;
+      card.appendChild(thumb(k.id));
+      const nm = document.createElement('span');
+      nm.textContent = k.ar;
+      card.appendChild(nm);
+      let dragging = false;
+      card.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        card.classList.add('dragging');
+        e.preventDefault();
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        document.querySelectorAll('.clip.joint-hi').forEach((n) => n.classList.remove('joint-hi'));
+        const clipEl = el && el.closest ? el.closest('#tl-body .clip') : null;
+        if (clipEl) clipEl.classList.add('joint-hi');
+      });
+      window.addEventListener('pointerup', (e) => {
+        if (!dragging) return;
+        dragging = false;
+        card.classList.remove('dragging');
+        document.querySelectorAll('.clip.joint-hi').forEach((n) => n.classList.remove('joint-hi'));
+        const el = document.elementFromPoint(e.clientX, e.clientY);
+        const clipEl = el && el.closest ? el.closest('#tl-body .clip') : null;
+        if (!clipEl) return;
+        const r = window.__transApply(clipEl.dataset.id, k.id, 0.6);
+        if (!r.ok) status('الوصلة مش موجودة — لازم يكون في مقطع قبل المقطع ده');
+      });
+      card.onclick = () => {
+        const sel = (S.clips || []).find((c) => c.id === S.sel);
+        if (!sel) { status('اختار المقطع اللي بعد الوصلة الأول'); return; }
+        const r = window.__transApply(sel.id, k.id, 0.6);
+        if (!r.ok) status('مفيش وصلة قبل المقطع ده');
+      };
+      grid.appendChild(card);
+    });
+    btn.onclick = () => {
+      ['#insp', '#insp-info', '#insp-fx'].forEach((s) => { const e = q(s); if (e) e.classList.add('hidden'); });
+      panel.classList.remove('hidden');
+      document.querySelectorAll('#insp-tabs .ptab').forEach((b) => b.classList.toggle('active', b === btn));
+    };
+    document.querySelectorAll('#insp-tabs .ptab').forEach((b) => {
+      if (b === btn) return;
+      b.addEventListener('click', () => { panel.classList.add('hidden'); });
+    });
+  }
+  const _mountB = V33.mount;
+  V33.mount = function () { _mountB.apply(null, arguments); try { mountBin(); } catch (e) {} };
+  setTimeout(() => { try { mountBin(); } catch (e) {} }, 600);
+  window.__transKinds = () => T.map((x) => x.id);
 })();
 
 </script>
