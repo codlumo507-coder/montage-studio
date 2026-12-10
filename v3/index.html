@@ -3794,8 +3794,13 @@ paintTimeline();
       n.g.gain.value = inside ? clipGainValue(c) : 0;
       if (inside) {
         const want = c.start + (S.t - tl.tl0);
-        if (Math.abs(n.el.currentTime - want) > 0.25) n.el.currentTime = want;
-        if (S.playing) n.el.play().catch(() => {}); else if (!n.el.paused) n.el.pause();
+        if (S.playing) {
+          if (!n.el.seeking && !n.el.paused && Math.abs(n.el.currentTime - want) > 0.6) n.el.currentTime = want;
+          if (n.el.paused) { if (!n.el.seeking) n.el.currentTime = want; n.el.play().catch(() => {}); }
+        } else {
+          if (!n.el.paused) n.el.pause();
+          if (!n.el.seeking && Math.abs(n.el.currentTime - want) > 0.08) n.el.currentTime = want;
+        }
       } else if (!n.el.paused) n.el.pause();
     });
   }
