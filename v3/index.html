@@ -253,6 +253,19 @@ body{overflow:hidden}
 .tfrow .in{flex:1 1 auto;min-width:0}
 #tf-color{width:44px;height:26px;border:1px solid #232c3c;border-radius:6px;background:#0d131c}
 
+/* inspector layout: one clean scroll column, blocks stack, never overlap */
+.inspector{min-height:0;overflow:hidden}
+.insp-body{overflow-y:auto;overflow-x:hidden;min-height:0;padding:10px 10px 16px;display:flex;flex-direction:column;gap:8px}
+.insp-body > *{flex:0 0 auto}
+.insp-body .block{margin:0;padding:8px}
+.insp-body .hint{margin:0 0 4px;line-height:1.45}
+.keys{max-height:150px;overflow-y:auto;border-top:1px solid var(--line)}
+.tf-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tf-grid label{display:block;font-size:10px;color:#8b98ab;margin-bottom:2px}
+.tf-grid .in{width:100%;padding:4px 6px;font-size:12px}
+.tf-block h3{margin-bottom:2px}
+@media (max-height:700px){ .keys{display:none} }
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -2027,18 +2040,20 @@ V33.mount = function () {
   block.className = 'block tf-block';
   block.innerHTML =
     '<h3>الحجم والمكان</h3>' +
-    '<p class="hint">اسحب العنصر على المونيتور تحرّكه، واسحب أي ركن من الأركان تكبّره أو تصغّره.</p>' +
+    '<p class="hint">اسحب العنصر على المونيتور، واسحب ركن لتكبّره.</p>' +
     (isCap ? '<div class="field"><label>نص الكابشن</label><textarea class="in" id="tf-text" rows="2">' + String(cap.text || '') + '</textarea></div>' : '') +
-    '<div class="tfrow"><label>الحجم %</label><input class="in num" id="tf-s" type="number" step="1" value="' + Math.round((t.s || 1) * 100) + '"></div>' +
-    '<div class="tfrow"><label>X %</label><input class="in num" id="tf-x" type="number" step="1" value="' + Math.round(t.x * 100) + '"></div>' +
-    '<div class="tfrow"><label>Y %</label><input class="in num" id="tf-y" type="number" step="1" value="' + Math.round(t.y * 100) + '"></div>' +
+    '<div class="tf-grid">' +
+    '<div><label>الحجم %</label><input class="in num" id="tf-s" type="number" step="1" value="' + Math.round((t.s || 1) * 100) + '"></div>' +
+    '<div><label>X %</label><input class="in num" id="tf-x" type="number" step="1" value="' + Math.round(t.x * 100) + '"></div>' +
+    '<div><label>Y %</label><input class="in num" id="tf-y" type="number" step="1" value="' + Math.round(t.y * 100) + '"></div>' +
     (isCap
-      ? '<div class="tfrow"><label>حجم الخط %</label><input class="in num" id="tf-size" type="number" step="0.2" value="' + (t.size || S.style.size).toFixed(1) + '"></div>' +
-        '<div class="tfrow"><label>اللون</label><input id="tf-color" type="color" value="' + (t.color || S.style.color) + '"></div>' +
-        '<div class="tfrow"><label>محاذاة</label><select class="in sel" id="tf-align"><option value="">حسب الستايل</option><option value="center">وسط</option><option value="right">يمين</option><option value="left" >شمال</option></select></div>'
-      : '<div class="tfrow"><label>دوران °</label><input class="in num" id="tf-rot" type="number" step="1" value="' + Math.round(t.rot || 0) + '"></div>' +
-        '<div class="tfrow"><label>شفافية %</label><input class="in num" id="tf-op" type="number" step="1" value="' + Math.round((t.op == null ? 1 : t.op) * 100) + '"></div>') +
-    '<button class="btn ghost wide" id="tf-reset" type="button">رجّع الحجم والمكان الأصلي</button>';
+      ? '<div><label>حجم الخط %</label><input class="in num" id="tf-size" type="number" step="0.2" value="' + (t.size || S.style.size).toFixed(1) + '"></div>' +
+        '<div><label>اللون</label><input id="tf-color" type="color" value="' + (t.color || S.style.color) + '"></div>' +
+        '<div><label>محاذاة</label><select class="in sel" id="tf-align"><option value="">الستايل</option><option value="center">وسط</option><option value="right">يمين</option><option value="left">شمال</option></select></div>'
+      : '<div><label>دوران °</label><input class="in num" id="tf-rot" type="number" step="1" value="' + Math.round(t.rot || 0) + '"></div>' +
+        '<div><label>شفافية %</label><input class="in num" id="tf-op" type="number" step="1" value="' + Math.round((t.op == null ? 1 : t.op) * 100) + '"></div>') +
+    '</div>' +
+    '<button class="btn ghost wide sm" id="tf-reset" type="button">رجّع الحجم والمكان الأصلي</button>';
   host.appendChild(block);
   const bind = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
   bind('tf-text', 'input', (e) => { cap.text = e.target.value; paintTimeline(); });
@@ -2111,6 +2126,226 @@ async function capPngTight(cap) {
 }
 
 if ($('#btn-addcap')) $('#btn-addcap').onclick = addCaptionAtPlayhead;
+
+
+/* ================= v3.4: interchange export (FCP7 XML / FCPXML / EDL) ================= */
+const V34 = { fps: 30 };
+
+function v34fps() {
+  const f = (S.media && S.media.fps) || 30;
+  return Math.max(12, Math.min(60, Math.round(f)));
+}
+const fToFrames = (t) => Math.max(0, Math.round(t * v34fps()));
+function xmlEsc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function srcOf(clip) {
+  return (S.sources || []).find((s) => s.id === clip.srcId) || null;
+}
+function v34tracks() {
+  const tl = timed();
+  const v1 = tl.filter((c) => c.kind !== 'broll');
+  const v2 = tl.filter((c) => c.kind === 'broll');
+  return { tl, v1, v2 };
+}
+function buildXMEML() {
+  const fps = v34fps();
+  const W = (S.media && S.media.W) || 1080, H = (S.media && S.media.H) || 1920;
+  const { tl, v1, v2 } = v34tracks();
+  const total = Math.max(1, Math.round(totalDur() * fps));
+  const files = new Map();
+  const clipItem = (c, idx, trackIdx) => {
+    const s = srcOf(c) || { name: c.label || 'clip', dur: c.end };
+    if (!files.has(s.name)) files.set(s.name, 'file-' + (files.size + 1));
+    const fid = files.get(s.name);
+    const st = fToFrames(c.tl0), en = fToFrames(c.tl1);
+    const inn = fToFrames(c.start), out = fToFrames(c.end);
+    const tf = c.tf || { s: 1, x: 0.5, y: 0.5, rot: 0, op: 1 };
+    const sc = Math.round((tf.s || 1) * 100);
+    const cx = Math.round(((tf.x || 0.5) - 0.5) * W);
+    const cy = Math.round(((tf.y || 0.5) - 0.5) * H);
+    return [
+      `        <clipitem id="clipitem-${trackIdx}-${idx}">`,
+      `          <name>${xmlEsc(s.name)}</name>`,
+      `          <duration>${Math.round((s.dur || c.end) * fps)}</duration>`,
+      `          <rate><timebase>${fps}</timebase><ntsc>FALSE</ntsc></rate>`,
+      `          <start>${st}</start><end>${en}</end><in>${inn}</in><out>${out}</out>`,
+      `          <file id="${fid}">`,
+      `            <name>${xmlEsc(s.name)}</name>`,
+      `            <pathurl>file://localhost/${xmlEsc(encodeURI(s.name))}</pathurl>`,
+      `            <rate><timebase>${fps}</timebase><ntsc>FALSE</ntsc></rate>`,
+      `            <duration>${Math.round((s.dur || c.end) * fps)}</duration>`,
+      `            <media><video><samplecharacteristics><width>${W}</width><height>${H}</height></samplecharacteristics></video></media>`,
+      `          </file>`,
+      `          <filter><effect><name>Basic Motion</name><effectid>basic</effectid><effectcategory>motion</effectcategory><effecttype>motion</effecttype>`,
+      `            <parameter><parameterid>scale</parameterid><name>Scale</name><value>${sc}</value></parameter>`,
+      `            <parameter><parameterid>center</parameterid><name>Center</name><value><horiz>${cx}</horiz><vert>${cy}</vert></value></parameter>`,
+      `            <parameter><parameterid>rotation</parameterid><name>Rotation</name><value>${Math.round(tf.rot || 0)}</value></parameter>`,
+      `            <parameter><parameterid>opacity</parameterid><name>Opacity</name><value>${Math.round((tf.op == null ? 1 : tf.op) * 100)}</value></parameter>`,
+      `          </effect></filter>`,
+      `        </clipitem>`,
+    ].join('\n');
+  };
+  const markers = S.caps.map((c, i) => [
+    `      <marker><name>${xmlEsc('كابشن ' + (i + 1))}</name><comment>${xmlEsc(c.text)}</comment>`,
+    `        <in>${fToFrames(c.t0)}</in><out>${fToFrames(c.t1)}</out></marker>`,
+  ].join('\n')).join('\n');
+  const out = [];
+  out.push('<?xml version="1.0" encoding="UTF-8"?>');
+  out.push('<!DOCTYPE xmeml>');
+  out.push('<xmeml version="5">');
+  out.push(` <sequence id="sequence-1">`);
+  out.push(`  <name>${xmlEsc('مونتاج - ' + ((S.sources[0] || {}).name || 'sequence'))}</name>`);
+  out.push(`  <duration>${total}</duration>`);
+  out.push(`  <rate><timebase>${fps}</timebase><ntsc>FALSE</ntsc></rate>`);
+  if (markers) out.push('  <markers>\n' + markers + '\n  </markers>');
+  out.push('  <media><video>');
+  out.push(`   <format><samplecharacteristics><width>${W}</width><height>${H}</height><pixelaspectratio>square</pixelaspectratio><fielddominance>none</fielddominance></samplecharacteristics></format>`);
+  out.push('   <track>');
+  v1.forEach((c, i) => out.push(clipItem(c, i, 1)));
+  out.push('   </track>');
+  if (v2.length) {
+    out.push('   <track>');
+    v2.forEach((c, i) => out.push(clipItem(c, i, 2)));
+    out.push('   </track>');
+  }
+  out.push('  </video></media>');
+  out.push(' </sequence>');
+  out.push('</xmeml>');
+  return out.join('\n');
+}
+
+function buildFCPXML() {
+  const fps = v34fps();
+  const W = (S.media && S.media.W) || 1080, H = (S.media && S.media.H) || 1920;
+  const { tl } = v34tracks();
+  const total = Math.max(1, Math.round(totalDur() * fps));
+  const fr = `${fps}/1s`;
+  const assets = [];
+  const seen = new Map();
+  (S.sources || []).forEach((s, i) => {
+    seen.set(s.name, 'r' + (i + 2));
+    assets.push(`    <asset id="r${i + 2}" name="${xmlEsc(s.name)}" start="0s" duration="${Math.round((s.dur || 1) * fps)}/${fps}s" hasVideo="1" format="r1">`,
+      `      <media-rep kind="original-media" src="file://localhost/${xmlEsc(encodeURI(s.name))}"/>`,
+      `    </asset>`);
+  });
+  const spine = [];
+  let cursor = 0;
+  tl.forEach((c) => {
+    const st = fToFrames(c.tl0);
+    if (st > cursor) {
+      spine.push(`      <gap name="فاضي" offset="${cursor}/${fps}s" start="0s" duration="${st - cursor}/${fps}s"/>`);
+    }
+    const s = srcOf(c) || { name: c.label || 'clip' };
+    const rid = seen.get(s.name) || 'r2';
+    const tf = c.tf || { s: 1, x: 0.5, y: 0.5, rot: 0, op: 1 };
+    const scale = (tf.s || 1) * 100;
+    const px = ((tf.x || 0.5) - 0.5) * W, py = ((tf.y || 0.5) - 0.5) * H;
+    const dur = fToFrames(c.tl1) - st;
+    spine.push(`      <asset-clip ref="${rid}" name="${xmlEsc(s.name)}" offset="${st}/${fps}s" start="${fToFrames(c.start)}/${fps}s" duration="${dur}/${fps}s">`,
+      `        <adjust-transform scale="${scale.toFixed(2)}" position="${px.toFixed(1)} ${py.toFixed(1)}" rotation="${(tf.rot || 0).toFixed(1)}"/>`,
+      `        <adjust-blend amount="${((tf.op == null ? 1 : tf.op) * 100).toFixed(0)}"/>`,
+      `      </asset-clip>`);
+    cursor = fToFrames(c.tl1);
+  });
+  const titles = S.caps.map((c) => {
+    const st = fToFrames(c.t0), en = fToFrames(c.t1);
+    const tf = c.tf || { x: 0.5, y: 0.86, s: 1 };
+    const px = ((tf.x || 0.5) - 0.5) * W, py = ((tf.y || 0.86) - 0.5) * H;
+    return `      <title name="${xmlEsc('كابشن')}" offset="${st}/${fps}s" start="0s" duration="${Math.max(1, en - st)}/${fps}s" lane="1">\n` +
+      `        <param name="Text"><text><text-style ref="ts1">${xmlEsc(c.text)}</text-style></text></param>\n` +
+      `        <adjust-transform scale="${(100 * (tf.s || 1)).toFixed(1)}" position="${px.toFixed(1)} ${py.toFixed(1)}"/>\n` +
+      `      </title>`;
+  });
+  const out = [];
+  out.push('<?xml version="1.0" encoding="UTF-8"?>');
+  out.push('<!DOCTYPE fcpxml>');
+  out.push('<fcpxml version="1.9">');
+  out.push('  <resources>');
+  out.push(`    <format id="r1" name="FFVideoFormat${H}p${fps}" frameDuration="${fps === 30 ? '100/3000s' : fps === 25 ? '100/2500s' : '100/' + (fps * 100) + 's'}" width="${W}" height="${H}"/>`);
+  out.push(assets.join('\n'));
+  out.push('  </resources>');
+  out.push('  <library>');
+  out.push('    <event name="Montage">');
+  out.push('      <project name="Montage">');
+  out.push(`        <sequence format="r1" duration="${total}/${fps}s" tcStart="0s" tcFormat="NDF">`);
+  out.push('          <spine>');
+  out.push(spine.join('\n'));
+  out.push(titles.join('\n'));
+  out.push('          </spine>');
+  out.push('        </sequence>');
+  out.push('      </project>');
+  out.push('    </event>');
+  out.push('  </library>');
+  out.push('</fcpxml>');
+  return out.filter(Boolean).join('\n');
+}
+
+function buildEDL() {
+  const fps = v34fps();
+  const tc = (frames) => {
+    const f = frames % fps, s = Math.floor(frames / fps) % 60, m = Math.floor(frames / (fps * 60)) % 60, h = Math.floor(frames / (fps * 3600));
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(h)}:${p(m)}:${p(s)}:${p(f)}`;
+  };
+  const { tl } = v34tracks();
+  const lines = ['TITLE: MONTAGE', 'FCM: NON-DROP FRAME', ''];
+  tl.forEach((c, i) => {
+    const s = srcOf(c) || { name: c.label || 'clip' };
+    const n = String(i + 1).padStart(3, '0');
+    lines.push(`${n}  AX       V     C        ${tc(fToFrames(c.start))} ${tc(fToFrames(c.end))} ${tc(fToFrames(c.tl0))} ${tc(fToFrames(c.tl1))}`);
+    lines.push(`* FROM CLIP NAME: ${s.name}`);
+  });
+  lines.push('');
+  S.caps.forEach((c, i) => lines.push(`* CAPTION ${i + 1} ${tc(fToFrames(c.t0))} - ${tc(fToFrames(c.t1))}: ${c.text}`));
+  return lines.join('\n');
+}
+
+function downloadText(name, text, mime) {
+  const blob = new Blob([text], { type: mime || 'application/xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+
+function mountInterchange() {
+  const panel = $('#panel-edit');
+  if (!panel || document.getElementById('ic-block')) return;
+  const block = document.createElement('div');
+  block.id = 'ic-block';
+  block.className = 'block ic-block';
+  block.innerHTML =
+    '<h3>تسليم للمونتاج (Premiere)</h3>' +
+    '<p class="hint">نزّل التايملاين كملف يفتحه Premiere Pro: ترتيب المقاطع، نقاط الدخول والخروج، والحجم والمكان الأساسي. الكابشنز تتحول لعلامات (markers) في XML، ومشاهد نصية في FCPXML.</p>' +
+    '<div class="tfrow"><label>الصيغة</label><select class="in sel" id="ic-fmt">' +
+    '<option value="xmeml">Final Cut 7 XML (.xml) — الأوسع توافقًا</option>' +
+    '<option value="fcpxml">FCPXML (.fcpxml)</option>' +
+    '<option value="edl">EDL للقطع (.edl)</option>' +
+    '</select></div>' +
+    '<button class="btn ghost wide" id="ic-dl" type="button" disabled>نزّل ملف المونتاج</button>' +
+    '<p class="hint" id="ic-note">المؤثرات والألوان والكيفريمات والصوت المتقدم مش بتتصدّر — دي حدود الصيغة.</p>';
+  panel.insertBefore(block, panel.firstChild);
+  const btn = document.getElementById('ic-dl');
+  const fmt = document.getElementById('ic-fmt');
+  const refresh = () => { btn.disabled = !(S.clips && S.clips.length); };
+  refresh();
+  setInterval(refresh, 1000);
+  btn.onclick = () => {
+    try {
+      if (fmt.value === 'xmeml') downloadText('montage.xml', buildXMEML(), 'application/xml');
+      else if (fmt.value === 'fcpxml') downloadText('montage.fcpxml', buildFCPXML(), 'application/xml');
+      else downloadText('montage.edl', buildEDL(), 'text/plain');
+      status('اتنزل ملف المونتاج (' + fmt.value + ')');
+    } catch (e) {
+      status('التصدير للمونتاج فشل: ' + (e.message || e));
+    }
+  };
+}
+setTimeout(mountInterchange, 600);
+window.__V34 = { buildXMEML, buildFCPXML, buildEDL };
 
 </script>
 </body>
