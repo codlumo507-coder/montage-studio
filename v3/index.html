@@ -240,6 +240,12 @@ body{overflow:hidden}
 #pv{position:absolute;inset:0;pointer-events:none;z-index:2}
 #btn-transcode{margin-inline-start:8px}
 
+/* multi-clip bin: thumbnails + drag handle */
+.bin-h{font-size:10px;color:#7b8798;margin:2px 4px 6px;line-height:1.5}
+.bin-item .th{width:52px;height:30px;object-fit:cover;border-radius:5px;flex:0 0 auto;background:#0d131c}
+.bin-item{cursor:grab}
+.bin-item:active{cursor:grabbing}
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -438,7 +444,7 @@ const STYLES = [
 const S = {
   key: '', media: null, clips: [], caps: [], sel: null,
   styleId: 'box', style: { ...STYLES[0] }, pxPerSec: 42, t: 0, playing: false,
-  engine: null, brollFiles: new Map(), ready: false,
+  engine: null, brollFiles: new Map(), ready: false, sources: [],
 };
 
 /* ---------------- engine ---------------- */
@@ -706,14 +712,15 @@ async function coverrSearch(q, vertical) {
 /* ---------------- timeline model ---------------- */
 function timed() {
   let t = 0;
-  return S.clips.map((c) => {
+  const out = S.clips.map((c) => {
     const dur = Math.max(0.1, c.end - c.start);
-    const o = { ...c, dur, tl0: t, tl1: t + dur };
-    t += dur;
-    return o;
+    const tl0 = c.pos == null ? t : Math.max(0, c.pos);
+    t = tl0 + dur;
+    return { ...c, dur, tl0, tl1: tl0 + dur };
   });
+  return out.sort((a, b) => a.tl0 - b.tl0);
 }
-const totalDur = () => timed().reduce((a, c) => a + c.dur, 0);
+const totalDur = () => timed().reduce((a, c) => Math.max(a, c.tl1), 0);
 function clipAt(t) { return timed().find((c) => t >= c.tl0 && t < c.tl1) || timed().slice(-1)[0]; }
 
 function paintTimeline() {
@@ -767,6 +774,7 @@ function seek(t) {
     if (Math.abs(br.currentTime - t2) > 0.25) br.currentTime = t2;
   } else {
     br.classList.add('hidden'); src.classList.remove('hidden');
+    if (c.url && src.dataset.url !== c.url) { src.dataset.url = c.url; src.src = c.url; }
     const t2 = c.start + (S.t - c.tl0);
     if (Math.abs(src.currentTime - t2) > 0.25) src.currentTime = t2;
   }
@@ -902,27 +910,66 @@ async function previewStyle() {
 }
 
 /* ---------------- import + analyse ---------------- */
+function mediaDur(url) {
+  return new Promise((res) => {
+    const v = document.createElement('video');
+    v.preload = 'metadata'; v.muted = true;
+    v.onloadedmetadata = () => res({ dur: isFinite(v.duration) ? v.duration : 0, W: v.videoWidth, H: v.videoHeight });
+    v.onerror = () => res({ dur: 0, W: 0, H: 0 });
+    v.src = url;
+  });
+}
+function thumbOf(url) {
+  return new Promise((res) => {
+    const v = document.createElement('video');
+    v.muted = true; v.preload = 'auto'; v.src = url;
+    let done = false;
+    const finish = (u) => { if (done) return; done = true; res(u || ''); };
+    v.onloadeddata = () => { try { v.currentTime = Math.min(1.2, (v.duration || 3) * 0.25); } catch (e) {} };
+    v.onseeked = () => {
+      try {
+        const w = 160, h = Math.max(40, Math.round((v.videoHeight || 90) * (w / (v.videoWidth || 160))));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(v, 0, 0, w, h);
+        finish(c.toDataURL('image/jpeg', 0.6));
+      } catch (e) { finish(''); }
+    };
+    v.onerror = () => finish('');
+    setTimeout(() => finish(''), 6000);
+  });
+}
 async function importFiles(files) {
-  const list = Array.from(files).filter((f) => f.type.startsWith('video/'));
+  const list = Array.from(files).filter((f) => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(f.name));
   if (!list.length) return;
   status('بنقرا الفيديو...');
   const eng = await engine();
-  await eng.write('src.mp4', await list[0].arrayBuffer());
-  const meta = await probe('src.mp4');
-  S.media = { ...meta, name: list[0].name };
-  const url = URL.createObjectURL(list[0]);
-  $('#v-src').src = url;
-  S.clips = [{ id: uid(), kind: 'src', start: 0, end: meta.duration, label: list[0].name }];
-  S.caps = []; S.sel = null; S.t = 0;
+  if (!S.sources) S.sources = [];
+  const first = !S.media;
+  if (first) {
+    await eng.write('src.mp4', await list[0].arrayBuffer());
+    const meta = await probe('src.mp4');
+    S.media = { ...meta, name: list[0].name };
+    S.caps = []; S.sel = null; S.t = 0;
+  }
+  let t = totalDur();
+  for (let i = 0; i < list.length; i++) {
+    const f = list[i];
+    status('بضيف ' + f.name + ' (' + (i + 1) + '/' + list.length + ')...');
+    const url = URL.createObjectURL(f);
+    const m = await mediaDur(url);
+    const thumb = await thumbOf(url);
+    const src = { id: uid(), name: f.name, url, dur: m.dur || 8, W: m.W, H: m.H, thumb };
+    S.sources.push(src);
+    S.clips.push({ id: uid(), kind: 'src', srcId: src.id, url, start: 0, end: src.dur, label: f.name, pos: t });
+    t += src.dur;
+  }
+  if (first && S.sources.length) $('#v-src').src = S.sources[0].url;
   $('#empty').classList.add('hidden');
-  $('#btn-analyse').disabled = false;
-  $('#btn-broll').disabled = false;
-  $('#btn-smartcut').disabled = false;
-  $('#btn-export').disabled = false;
-  $('#btn-play').disabled = false;
   $('#v-src').classList.remove('hidden');
-  paintTimeline(); renderProps();
-  status(`جاهز · ${meta.W}×${meta.H} · ${meta.duration.toFixed(1)} ثانية`);
+  ['#btn-analyse', '#btn-broll', '#btn-smartcut', '#btn-export', '#btn-play', '#btn-export2'].forEach((q) => { const b = $(q); if (b) b.disabled = false; });
+  paintTimeline(); paintBin(); renderProps();
+  const last = S.sources[S.sources.length - 1];
+  status('جاهز · ' + S.sources.length + ' فيديو في البين · ' + last.W + '×' + last.H + ' · ' + last.dur.toFixed(1) + ' ثانية');
 }
 async function analyse() {
   if (!apiKey()) { $('#key-input').value = ''; $('#modal').classList.remove('hidden'); status('محتاج مفتاح Google الأول'); return; }
@@ -1186,6 +1233,32 @@ $$('.tab').forEach((t) => (t.onclick = () => {
 }));
 $('#ruler').onclick = (e) => { const r = $('#ruler').getBoundingClientRect(); seek((e.clientX - r.left) / S.pxPerSec); };
 
+/* drag from bin onto a track at the dropped time */
+['#track-video', '#track-caps', '#tl-body'].forEach((q) => {
+  const el = $(q);
+  if (!el) return;
+  el.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  el.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const id = e.dataTransfer.getData('text/plain');
+    const s = (S.sources || []).find((x) => x.id === id);
+    if (!s) return;
+    const body = $('#tl-body').getBoundingClientRect();
+    const at = Math.max(0, (e.clientX - body.left + $('#tl-body').scrollLeft) / S.pxPerSec);
+    const tr = e.target.closest ? e.target.closest('#track-video') : null;
+    let kind = 'src';
+    if (tr) {
+      const r = tr.getBoundingClientRect();
+      kind = e.clientY - r.top < r.height / 2 ? 'broll' : 'src';
+    }
+    const c = { id: uid(), kind, srcId: s.id, url: s.url, start: 0, end: s.dur, label: s.name, pos: at };
+    S.clips.push(c);
+    S.sel = c.id;
+    paintTimeline(); renderProps();
+    status('نزلت ' + s.name + ' على ' + (kind === 'broll' ? 'V2' : 'V1') + ' عند ' + at.toFixed(1) + ' ثانية');
+  });
+});
+
 let drag = null;
 $('#tl-body').addEventListener('pointerdown', (e) => {
   const el = e.target.closest('.clip, .cap');
@@ -1196,7 +1269,8 @@ $('#tl-body').addEventListener('pointerdown', (e) => {
   if (!item) return;
   S.sel = id; renderProps(); paintTimeline();
   const h = e.target.dataset.h;
-  drag = { id, isCap, item, mode: h || 'move', x: e.clientX, t0: isCap ? item.t0 : item.start, t1: isCap ? item.t1 : item.end };
+  const tl = isCap ? null : timed().find((c) => c.id === id);
+  drag = { id, isCap, item, mode: h || 'move', x: e.clientX, t0: isCap ? item.t0 : item.start, t1: isCap ? item.t1 : item.end, pos0: tl ? tl.tl0 : 0 };
   e.preventDefault();
 });
 window.addEventListener('pointermove', (e) => {
@@ -1210,6 +1284,15 @@ window.addEventListener('pointermove', (e) => {
   } else {
     if (drag.mode === 'l') it.start = Math.max(0, Math.min(it.end - 0.2, drag.t0 + dt));
     else if (drag.mode === 'r') it.end = Math.max(it.start + 0.2, drag.t1 + dt);
+    else {
+      it.pos = Math.max(0, drag.pos0 + dt);
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const tr = under && under.closest ? under.closest('#track-video') : null;
+      if (tr) {
+        const r = tr.getBoundingClientRect();
+        it.kind = e.clientY - r.top < r.height / 2 ? 'broll' : 'src';
+      }
+    }
   }
   paintTimeline();
 });
@@ -1267,22 +1350,31 @@ function fmtV3(t) {
 function paintBin() {
   const box = $('#bin-list');
   if (!box) return;
-  const src = S.clips.filter((c) => c.kind === 'src');
   const br = S.clips.filter((c) => c.kind === 'broll');
-  if (!S.media) { box.innerHTML = '<p class="hint">استورد فيديو عشان يظهر هنا.</p>'; return; }
-  let h = '<div class="bin-item" data-pick="src"><span>🎬</span><span class="nm">' + (S.media.name || 'الفيديو') +
-    '</span><span class="meta">' + (S.media.duration || 0).toFixed(1) + 's</span></div>';
-  if (br.length) {
-    h += '<div class="bin-item" data-pick="broll"><span>🎞</span><span class="nm">مشاهد B-roll</span><span class="meta">' + br.length + '</span></div>';
-  }
-  if (S.caps.length) {
-    h += '<div class="bin-item" data-pick="caps"><span>💬</span><span class="nm">كابشنز</span><span class="meta">' + S.caps.length + '</span></div>';
-  }
+  if (!S.sources || !S.sources.length) { box.innerHTML = '<p class="hint">استورد فيديو عشان يظهر هنا.</p>'; return; }
+  let h = '<p class="bin-h">فيديوهات المشروع (' + S.sources.length + ') — اسحب أي واحد على التايملاين</p>';
+  S.sources.forEach((s) => {
+    h += '<div class="bin-item" draggable="true" data-src="' + s.id + '">' +
+      (s.thumb ? '<img class="th" src="' + s.thumb + '" alt="">' : '<span>\ud83c\udfac</span>') +
+      '<span class="nm">' + (s.name || 'فيديو') + '</span><span class="meta">' + (s.dur || 0).toFixed(1) + 's</span></div>';
+  });
+  if (br.length) h += '<div class="bin-item" data-pick="broll"><span>\ud83c\udf9e</span><span class="nm">مشاهد B-roll</span><span class="meta">' + br.length + '</span></div>';
+  if (S.caps.length) h += '<div class="bin-item" data-pick="caps"><span>\ud83d\udcac</span><span class="nm">كابشنز</span><span class="meta">' + S.caps.length + '</span></div>';
   box.innerHTML = h;
+  box.querySelectorAll('[data-src]').forEach((el) => {
+    el.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text/plain', el.dataset.src);
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+    el.onclick = () => {
+      const c = S.clips.find((x) => x.srcId === el.dataset.src);
+      if (c) { S.sel = c.id; renderProps(); paintTimeline(); }
+    };
+  });
   box.querySelectorAll('[data-pick]').forEach((el) => {
     el.onclick = () => {
       const k = el.dataset.pick;
-      const first = k === 'src' ? src[0] : k === 'broll' ? br[0] : S.caps[0];
+      const first = k === 'broll' ? br[0] : S.caps[0];
       if (first) { S.sel = first.id; renderProps(); paintTimeline(); }
     };
   });
