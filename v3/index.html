@@ -450,6 +450,15 @@ body{background:#1d1d1d}
 #playhead::after{content:'';position:absolute;top:0;bottom:0;left:-6px;width:13px;cursor:ew-resize}
 #ruler{cursor:ew-resize}
 
+/* ===== v39: markers, snap line, monitor volume ===== */
+.mk{position:absolute;top:0;bottom:0;width:9px;margin-left:-4px;cursor:pointer;z-index:7}
+.mk i{position:absolute;left:3px;top:0;bottom:0;width:3px;background:#d8b23a;border-radius:1px}
+.mk b.mkx{position:absolute;top:-1px;left:2px;font-size:9px;line-height:9px;color:#1d1d1d;background:#d8b23a;border-radius:2px;padding:0 1px;opacity:0}
+.mk:hover b.mkx{opacity:1}
+.snap-line{position:absolute;top:0;bottom:0;width:1px;background:#ffd400;box-shadow:0 0 4px rgba(255,212,0,.9);z-index:8;pointer-events:none}
+#mon-vol{width:74px;accent-color:#4096f3}
+.transport .btn.icon.sm.on{background:#005cc8;border-color:#005cc8}
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -1047,7 +1056,14 @@ function timed() {
   return out.sort((a, b) => a.tl0 - b.tl0);
 }
 const totalDur = () => timed().reduce((a, c) => Math.max(a, c.tl1), 0);
-function clipAt(t) { return timed().find((c) => t >= c.tl0 && t < c.tl1) || timed().slice(-1)[0]; }
+function clipAt(t) {
+  const hits = timed().filter((c) => t >= c.tl0 && t < c.tl1);
+  if (!hits.length) return timed().slice(-1)[0];
+  const vis = hits.filter((c) => (typeof trkVisible === 'function' ? trkVisible(c) : true));
+  const pool = vis.length ? vis : hits;
+  pool.sort((a, b) => (typeof trackNum === 'function' ? trackNum(b) - trackNum(a) : 0));
+  return pool[0];
+}
 
 function paintTimeline() {
   const px = S.pxPerSec;
@@ -1450,7 +1466,7 @@ async function exportVideo() {
   $('#steps').innerHTML = '';
   try {
     const s1 = step('بجهّز المشاهد'); s1.active();
-    const tl = timed().filter((c) => trkVisible(c));
+    const tl = (typeof resolveOverlaps === 'function') ? resolveOverlaps(timed().filter((c) => trkVisible(c))) : timed().filter((c) => trkVisible(c));
     if (!tl.length) { const d0 = Math.max(0.5, totalDur()); tl.push({ gap: true, dur: d0, tl0: 0, tl1: d0 }); }
     const W = S.media.W, H = S.media.H, fps = S.media.fps;
     const brollUrls = [...new Set(tl.filter((c) => c.kind === 'broll').map((c) => c.url))];
@@ -1662,10 +1678,11 @@ window.addEventListener('pointermove', (e) => {
     else if (drag.mode === 'r') it.t1 = Math.max(it.t0 + 0.2, drag.t1 + dt);
     else { const d = it.t1 - it.t0; it.t0 = Math.max(0, drag.t0 + dt); it.t1 = it.t0 + d; }
   } else {
-    if (drag.mode === 'l') it.start = Math.max(0, Math.min(it.end - 0.2, drag.t0 + dt));
-    else if (drag.mode === 'r') it.end = Math.max(it.start + 0.2, drag.t1 + dt);
+    if (drag.mode === 'l') { it.start = Math.max(0, Math.min(it.end - 0.2, drag.t0 + dt)); if (typeof snapEdge === 'function') it.start = snapEdge(it.start, it); }
+    else if (drag.mode === 'r') { it.end = Math.max(it.start + 0.2, drag.t1 + dt); if (typeof snapEdge === 'function') it.end = snapEdge(it.end, it); }
     else {
       it.pos = Math.max(0, drag.pos0 + dt);
+      if (typeof snapPos === 'function') { const sp = snapPos(it.pos, it); it.pos = sp.pos; window.__snapAt = sp.at; }
       const under = document.elementFromPoint(e.clientX, e.clientY);
       const tr = under && under.closest ? under.closest('.track') : null;
       if (tr && tr.dataset.kind === 'video' && tr.dataset.track) {
@@ -1676,7 +1693,7 @@ window.addEventListener('pointermove', (e) => {
   }
   paintTimeline();
 });
-window.addEventListener('pointerup', () => { if (drag) { drag = null; renderProps(); } });
+window.addEventListener('pointerup', () => { if (drag) { drag = null; window.__snapAt = null; renderProps(); paintTimeline(); } });
 
 $('#btn-key').onclick = () => { $('#key-input').value = apiKey(); $('#modal').classList.remove('hidden'); };
 $('#key-cancel').onclick = () => $('#modal').classList.add('hidden');
@@ -3096,31 +3113,10 @@ paintTimeline();
     g.fillRect(W - 9, 0, 3, H);
   }
   drawMeter(0);
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const tap = (el) => {
-      if (!el) return null;
-      const srcNode = ctx.createMediaElementSource(el);
-      const an = ctx.createAnalyser();
-      an.fftSize = 256;
-      srcNode.connect(an);
-      an.connect(ctx.destination);
-      return an;
-    };
-    const a1 = tap($1('#v-src'));
-    const a2 = tap($1('#v-broll'));
-    const buf = new Uint8Array(128);
-    setInterval(() => {
-      if (ctx.state === 'suspended') return;
-      let peak = 0;
-      [a1, a2].forEach((an) => {
-        if (!an) return;
-        an.getByteTimeDomainData(buf);
-        for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i] - 128) / 128);
-      });
-      drawMeter(Math.min(1, peak * 2.2));
-    }, 120);
-  } catch (e) { drawMeter(0); }
+  setInterval(() => {
+    const pk = (window.__audioPeak && window.__audioPeak()) || 0;
+    drawMeter(Math.min(1, pk * 2.2));
+  }, 100);
 
   /* ---- monitor readouts ---- */
   function tcFrom(sec) {
@@ -3248,6 +3244,239 @@ paintTimeline();
   updateClock();
   paintTimeline();
 })();
+
+/* ================= v39: preview audio, track compositing, markers, snapping ================= */
+
+/* ---------- track helpers ---------- */
+function trackNum(c) {
+  const t = (S.tracks || []).find((x) => x.id === c.track);
+  if (!t) return 1;
+  return parseInt(String(t.name).slice(1), 10) || 1;
+}
+/* highest visible video track wins: lower-track footage under a higher clip is cut out */
+function resolveOverlaps(clips) {
+  const sub = (p, a, b) => {
+    if (b <= p.a || a >= p.b) return [p];
+    if (a <= p.a && b >= p.b) return [];
+    if (a > p.a && b < p.b) return [{ a: p.a, b: a }, { a: b, b: p.b }];
+    if (a <= p.a) return [{ a: b, b: p.b }];
+    return [{ a: p.a, b: a }];
+  };
+  const out = [];
+  clips.forEach((c) => {
+    const r = trackNum(c);
+    let pieces = [{ a: c.tl0, b: c.tl1 }];
+    clips.forEach((o) => {
+      if (o === c) return;
+      if (trackNum(o) <= r) return;
+      pieces = pieces.flatMap((p) => sub(p, o.tl0, o.tl1));
+    });
+    pieces.forEach((p) => {
+      if (p.b - p.a < 0.05) return;
+      const off = p.a - c.tl0;
+      out.push(Object.assign({}, c, {
+        tl0: p.a, tl1: p.b, dur: p.b - p.a,
+        start: c.start + off, end: c.start + off + (p.b - p.a),
+        pos: p.a,
+      }));
+    });
+  });
+  return out.sort((x, y) => x.tl0 - y.tl0);
+}
+
+/* ---------- snapping ---------- */
+function snapTargets(exceptId) {
+  const out = [0];
+  if (typeof S.t === 'number') out.push(S.t);
+  (S.markers || []).forEach((m) => out.push(m.t));
+  timed().forEach((c) => { if (c.id !== exceptId) { out.push(c.tl0); out.push(c.tl1); } });
+  return out;
+}
+function snapPos(pos, clip) {
+  if (typeof V31 === 'undefined' || !V31.snap) return { pos: pos, at: null };
+  const tol = 10 / S.pxPerSec;
+  let best = null, bd = tol;
+  snapTargets(clip && clip.id).forEach((t) => {
+    const d = Math.abs(t - pos);
+    if (d < bd) { bd = d; best = t; }
+  });
+  return best == null ? { pos: pos, at: null } : { pos: best, at: best };
+}
+function snapEdge(val, clip) {
+  if (typeof V31 === 'undefined' || !V31.snap) return val;
+  const tol = 10 / S.pxPerSec;
+  let best = val, bd = tol;
+  snapTargets(clip && clip.id).forEach((t) => {
+    const d = Math.abs(t - val);
+    if (d < bd) { bd = d; best = t; }
+  });
+  return best;
+}
+
+/* ---------- markers ---------- */
+S.markers = S.markers || [];
+(function markerUI() {
+  const bar = document.querySelector('.tl-head');
+  if (bar && !document.querySelector('#tl-mark')) {
+    const b = document.createElement('button');
+    b.className = 'btn sm';
+    b.id = 'tl-mark';
+    b.type = 'button';
+    b.textContent = '＋ علامة';
+    b.title = 'حط علامة عند المؤشر';
+    const add = bar.querySelector('.tl-add') || bar;
+    add.appendChild(b);
+    b.onclick = () => {
+      const t = Math.round((S.t || 0) * 100) / 100;
+      if (S.markers.some((m) => Math.abs(m.t - t) < 0.05)) { status('فيه علامة عند ' + t + ' ثانية'); return; }
+      S.markers.push({ id: 'm' + Date.now().toString(36), t: t });
+      S.markers.sort((x, y) => x.t - y.t);
+      paintTimeline();
+      status('اتحطت علامة عند ' + t + ' ثانية');
+    };
+  }
+})();
+function drawMarkers() {
+  const ruler = document.querySelector('#ruler');
+  if (!ruler) return;
+  ruler.querySelectorAll('.mk').forEach((n) => n.remove());
+  const px = S.pxPerSec;
+  (S.markers || []).forEach((m) => {
+    const el = document.createElement('div');
+    el.className = 'mk';
+    el.style.left = m.t * px + 'px';
+    el.title = 'علامة ' + m.t.toFixed(1) + ' ث — دوس للانتقال، والدوس على × يمسحها';
+    el.innerHTML = '<i></i><b class="mkx">×</b>';
+    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+    el.addEventListener('click', (e) => {
+      if (e.target.classList.contains('mkx')) {
+        S.markers = S.markers.filter((x) => x.id !== m.id);
+        paintTimeline();
+        status('اتمسحت العلامة');
+        return;
+      }
+      seek(m.t);
+      paintTimeline();
+      status('رحت للعلامة عند ' + m.t.toFixed(1) + ' ثانية');
+    });
+    ruler.appendChild(el);
+  });
+}
+function drawSnapLine() {
+  const body = document.querySelector('#tl-body');
+  if (!body) return;
+  let ln = body.querySelector('.snap-line');
+  if (window.__snapAt == null) { if (ln) ln.remove(); return; }
+  if (!ln) { ln = document.createElement('div'); ln.className = 'snap-line'; body.appendChild(ln); }
+  ln.style.left = window.__snapAt * S.pxPerSec + 'px';
+}
+
+/* ---------- preview audio ---------- */
+let AC = null, monGain = null, anNode = null, aNodes = null, monMuted = false, monVol = 1;
+function clipGainValue(c) {
+  if (!c) return 0;
+  const t = (S.tracks || []).find((x) => x.id === c.track) || {};
+  const solos = (S.tracks || []).filter((x) => x.kind === 'video' && x.solo);
+  if (t.muted) return 0;
+  if (solos.length && !t.solo) return 0;
+  const db = (c.gain || 0) + (t.gain || 0);
+  return Math.pow(10, db / 20);
+}
+function audioInit() {
+  if (AC) return AC;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  AC = new Ctx();
+  anNode = AC.createAnalyser();
+  anNode.fftSize = 256;
+  monGain = AC.createGain();
+  monGain.gain.value = monMuted ? 0 : monVol;
+  monGain.connect(anNode);
+  anNode.connect(AC.destination);
+  aNodes = {};
+  ['#v-src', '#v-broll'].forEach((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    try {
+      el.muted = false;
+      el.volume = 1;
+      const src = AC.createMediaElementSource(el);
+      const g = AC.createGain();
+      g.gain.value = 0;
+      src.connect(g);
+      g.connect(monGain);
+      aNodes[sel] = { el: el, g: g };
+    } catch (err) { /* already wired */ }
+  });
+  const buf = new Uint8Array(anNode.fftSize);
+  window.__audioPeak = () => {
+    if (!anNode) return 0;
+    anNode.getByteTimeDomainData(buf);
+    let pk = 0;
+    for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i] - 128) / 128; if (v > pk) pk = v; }
+    return pk;
+  };
+  return AC;
+}
+function audioRefresh() {
+  if (!AC || !aNodes) return;
+  const c = clipAt(S.t);
+  const want = c && c.kind === 'broll' ? '#v-broll' : '#v-src';
+  const g = clipGainValue(c);
+  Object.keys(aNodes).forEach((sel) => {
+    const n = aNodes[sel];
+    n.g.gain.value = sel === want ? g : 0;
+  });
+  monGain.gain.value = monMuted ? 0 : monVol;
+}
+window.addEventListener('pointerdown', () => {
+  const ctx = audioInit();
+  if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+}, { capture: true });
+setInterval(audioRefresh, 90);
+setInterval(() => { if (AC && AC.state === 'running' && S.playing) audioRefresh(); }, 250);
+
+/* monitor volume + mute in the transport bar */
+(function monitorControls() {
+  const tr = document.querySelector('.transport');
+  if (!tr || document.querySelector('#mon-mute')) return;
+  const mute = document.createElement('button');
+  mute.className = 'btn icon sm';
+  mute.id = 'mon-mute';
+  mute.type = 'button';
+  mute.textContent = '🔊';
+  mute.title = 'كتم صوت المونيتور';
+  const vol = document.createElement('input');
+  vol.id = 'mon-vol';
+  vol.type = 'range';
+  vol.min = '0';
+  vol.max = '100';
+  vol.value = '100';
+  vol.title = 'مستوى صوت المونيتور';
+  const sp = tr.querySelector('.spacer');
+  tr.insertBefore(mute, sp || null);
+  tr.insertBefore(vol, sp || null);
+  mute.onclick = () => {
+    monMuted = !monMuted;
+    mute.textContent = monMuted ? '🔇' : '🔊';
+    mute.classList.toggle('on', monMuted);
+    if (AC) audioRefresh();
+    status(monMuted ? 'صوت المونيتور مكتوم' : 'صوت المونيتور شغال');
+  };
+  vol.oninput = () => {
+    monVol = parseFloat(vol.value) / 100;
+    if (AC) audioRefresh();
+  };
+})();
+
+/* ---------- keep markers and the snap line drawn on every repaint ---------- */
+const _paintV39 = paintTimeline;
+paintTimeline = function () {
+  _paintV39.apply(null, arguments);
+  drawMarkers();
+  drawSnapLine();
+};
+paintTimeline();
 
 </script>
 </body>
