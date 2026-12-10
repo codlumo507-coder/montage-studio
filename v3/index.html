@@ -1699,20 +1699,23 @@ async function exportVideo() {
     const nSeg = segs.length;
     const trPlan = (window.__transExportPlan ? window.__transExportPlan(segs) : []) || [];
     const units = [];
-    let kk = 0;
-    while (kk < nSeg) {
-      const tr = trPlan.find((p) => p.i === kk);
-      if (tr && kk + 1 < nSeg) {
-        const td = Math.max(0.1, Math.min(tr.d, segs[kk].dur * 0.9, segs[kk + 1].dur * 0.9));
-        const toff = Math.max(0, segs[kk].dur - td);
-        F.push(`[v${kk}]format=yuv420p,setsar=1[xfa${kk}]`);
-        F.push(`[v${kk + 1}]format=yuv420p,setsar=1[xfb${kk}]`);
-        F.push(`[xfa${kk}][xfb${kk}]xfade=transition=${tr.xf}:duration=${td.toFixed(3)}:offset=${toff.toFixed(3)}[xv${kk}]`);
-        F.push(`[a${kk}][a${kk + 1}]acrossfade=d=${td.toFixed(3)}[xa${kk}]`);
-        units.push([`xv${kk}`, `xa${kk}`]);
-        kk += 2;
-      } else { units.push([`v${kk}`, `a${kk}`]); kk += 1; }
+    let cur = nSeg ? { v: 'v0', a: 'a0', dur: segs[0].dur } : null;
+    for (let j = 1; j < nSeg; j++) {
+      const tr = trPlan.find((p) => p.i === j - 1);
+      if (tr) {
+        const td = Math.max(0.1, Math.min(tr.d, cur.dur * 0.9, segs[j].dur * 0.9));
+        const toff = Math.max(0, cur.dur - td);
+        F.push(`[${cur.v}]format=yuv420p,setsar=1[xfa${j}]`);
+        F.push(`[v${j}]format=yuv420p,setsar=1[xfb${j}]`);
+        F.push(`[xfa${j}][xfb${j}]xfade=transition=${tr.xf}:duration=${td.toFixed(3)}:offset=${toff.toFixed(3)}[xv${j}]`);
+        F.push(`[${cur.a}][a${j}]acrossfade=d=${td.toFixed(3)}[xa${j}]`);
+        cur = { v: `xv${j}`, a: `xa${j}`, dur: cur.dur + segs[j].dur - td };
+      } else {
+        units.push([cur.v, cur.a]);
+        cur = { v: `v${j}`, a: `a${j}`, dur: segs[j].dur };
+      }
     }
+    if (cur) units.push([cur.v, cur.a]);
     F.push(units.map((u) => `[${u[0]}][${u[1]}]`).join('') + `concat=n=${units.length}:v=1:a=1[vc][ac]`);
     let v = '[vc]';
     const nSrc = S.sources.length;
