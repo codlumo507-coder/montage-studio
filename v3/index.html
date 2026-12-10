@@ -3842,6 +3842,21 @@ paintTimeline();
   }, 200);
 })();
 
+/* ===== v42d: expose audio state for verification and make sure the context runs ===== */
+(function v42d() {
+  window.__acState = () => {
+    try { return { state: AC ? AC.state : 'none', mon: monGain ? +monGain.gain.value.toFixed(2) : -1, nodes: aNodes ? Object.keys(aNodes) : [] }; } catch (e) { return { err: String(e) }; }
+  };
+  const kick = () => {
+    try {
+      if (!AC) audioInit();
+      if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
+    } catch (e) {}
+  };
+  ['pointerdown', 'click', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, kick, { capture: true }));
+  setInterval(() => { if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }, 500);
+})();
+
 </script>
 </body>
 </html>
