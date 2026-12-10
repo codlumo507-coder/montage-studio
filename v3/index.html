@@ -4798,11 +4798,21 @@ paintTimeline();
   }
   window.__transRegion = region;
   window.__transJoints = () => joints().map((j) => ({ a: j.a.id, b: j.b.id, t: +j.t.toFixed(3), track: j.track }));
-  /* put a moved set of clips back where they were before the overlap */
+  /* clips carry an optional absolute `pos`; timed() chains the ones that have none.
+     materialise every position first so a shift is exact and reversible */
+  function layout() {
+    let t = 0;
+    return (S.clips || []).map((c) => {
+      const dur = Math.max(0.1, c.end - c.start);
+      const tl0 = c.pos == null ? t : Math.max(0, c.pos);
+      t = tl0 + dur;
+      return { c, tl0, dur };
+    });
+  }
   function unshift(rec) {
     if (!rec || !rec.moved || !rec.moved.length) return;
     const set = new Set(rec.moved);
-    (S.clips || []).forEach((c) => { if (set.has(c.id)) { c.tl0 += rec.dur; c.tl1 += rec.dur; } });
+    layout().forEach((o) => { if (set.has(o.c.id)) o.c.pos = +(o.tl0 + rec.dur).toFixed(4); });
   }
   window.__transApply = (clipId, kind, dur) => {
     const j0 = joints().find((k) => k.b.id === clipId);
@@ -4816,8 +4826,8 @@ paintTimeline();
        on every track, so linked audio stays locked and the sequence gets d shorter */
     const cut = j.a.tl1;
     const moved = [];
-    (S.clips || []).forEach((c) => {
-      if (c.tl0 >= cut - 0.001) { c.tl0 = +(c.tl0 - d).toFixed(4); c.tl1 = +(c.tl1 - d).toFixed(4); moved.push(c.id); }
+    layout().forEach((o) => {
+      if (o.tl0 >= cut - 0.001) { o.c.pos = +(o.tl0 - d).toFixed(4); moved.push(o.c.id); }
     });
     S.trans = [...trans(), { id: 'tr' + Math.random().toString(36).slice(2, 7), clipId, kind: kind || 'dissolve', dur: d, moved, cut: +cut.toFixed(3) }];
     paintTimeline();
