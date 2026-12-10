@@ -4589,7 +4589,7 @@ paintTimeline();
     cap.kf = cap.kf || {};
     ['s', 'x', 'y', 'rot', 'op'].forEach((k) => { delete cap.kf[k]; });
     p.run(cap, Math.max(0.1, dur), ease || 'ease');
-    applyKFs(); paintTimeline(); renderProps();
+    if (window.__kfApply) window.__kfApply(); paintTimeline(); renderProps();
     status('اتطبقت حركة "' + p.ar + '" — الكي فريمز جاهزة للتعديل');
   }
   function split(cap, mode, stagger, preset, dur, ease) {
