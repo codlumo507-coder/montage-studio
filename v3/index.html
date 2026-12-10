@@ -1649,7 +1649,7 @@ async function exportVideo() {
         let panArg = '';
         if (Math.abs(panv) > 0.001) {
           const th = (panv + 1) * Math.PI / 4;
-          panArg = `,aformat=channel_layouts=stereo,pan=stereo|c0=c0*${Math.cos(th).toFixed(3)}|c1=c1*${Math.sin(th).toFixed(3)}`;
+          panArg = `,aformat=channel_layouts=stereo,pan=stereo|c0=${Math.cos(th).toFixed(3)}*c0|c1=${Math.sin(th).toFixed(3)}*c1`;
         }
         F.push(`[${si}:a]atrim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},asetpts=PTS-STARTPTS,volume=${volArg}${panArg}[a${i}]`);
       } else {
