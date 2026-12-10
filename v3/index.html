@@ -1591,7 +1591,7 @@ async function exportVideo() {
           const sS = ac.start + (ovS - ac.tl0), sE = sS + (ovE - ovS);
           const delay = Math.round((ovS - c.tl0) * 1000);
           const vol = Math.pow(10, (ac.gain || 0) / 20).toFixed(2);
-          F.push(`[${k}:a]atrim=start=${sS.toFixed(3)}:end=${sE.toFixed(3)},asetpts=PTS-STARTPTS,volume=${vol},adelay=${delay}|${delay},apad,atrim=0:${d},asetpts=PTS-STARTPTS[ad${i}_${j}]`);
+          F.push(`[${k}:a]atrim=start=${sS.toFixed(3)}:end=${sE.toFixed(3)},asetpts=PTS-STARTPTS,volume=${vol},adelay=${delay}|${delay},apad=whole_dur=${d},atrim=0:${d},asetpts=PTS-STARTPTS[ad${i}_${j}]`);
           labels.push(`ad${i}_${j}`);
         });
         if (labels.length === 1) {
