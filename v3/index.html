@@ -4606,6 +4606,7 @@ paintTimeline();
       c.t0 = Math.min(Math.max(0, cap.t1 - 0.2), cap.t0 + i * stagger);
       c.t1 = cap.t1;
       c.kf = {};
+      if (c.tf) { c.tf.s = 1; c.tf.op = 1; }
       S.caps.push(c);
       made.push(c);
     });
