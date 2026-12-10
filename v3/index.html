@@ -1064,7 +1064,7 @@ function timed() {
 }
 const totalDur = () => timed().reduce((a, c) => Math.max(a, c.tl1), 0);
 function clipAt(t) {
-  const hits = timed().filter((c) => t >= c.tl0 && t < c.tl1);
+  const hits = timed().filter((c) => c.kind !== 'audio' && t >= c.tl0 && t < c.tl1);
   if (!hits.length) return timed().slice(-1)[0];
   const vis = hits.filter((c) => (typeof trkVisible === 'function' ? trkVisible(c) : true));
   const pool = vis.length ? vis : hits;
@@ -2923,6 +2923,7 @@ paintTimeline = function () {
   });
   /* linked audio bars */
   tl.forEach((c) => {
+    if (c.kind === 'audio' || c.audioDetached) return;
     const a = trkAudioFor(c);
     if (!a) return;
     const lane = body.querySelector('.track[data-track="' + a.id + '"]');
@@ -3521,6 +3522,53 @@ paintTimeline = function () {
   drawSnapLine();
 };
 paintTimeline();
+
+/* ---------- unlink / relink audio ---------- */
+(function linkUI() {
+  const bar = document.querySelector('.tl-head');
+  if (!bar || document.querySelector('#tl-unlink')) return;
+  const add = bar.querySelector('.tl-add') || bar;
+  const mk = (id, label, title) => {
+    const b = document.createElement('button');
+    b.className = 'btn sm';
+    b.id = id;
+    b.type = 'button';
+    b.textContent = label;
+    b.title = title;
+    add.appendChild(b);
+    return b;
+  };
+  const un = mk('tl-unlink', 'فك ربط الصوت', 'افصل صوت المقطع في مسار لوحده');
+  const re = mk('tl-relink', 'ربط الصوت', 'رجّع الصوت للمقطع');
+  un.onclick = () => {
+    const c = (S.clips || []).find((x) => x.id === S.sel);
+    if (!c || c.kind === 'audio') { status('اختار مقطع فيديو الأول'); return; }
+    if (c.audioDetached) { status('الصوت مفصول بالفعل'); return; }
+    const at = trkAudioFor(c);
+    if (!at) { status('مفيش مسار صوت مقابل للمسار ده'); return; }
+    const tl = timed().find((x) => x.id === c.id) || {};
+    const a = {
+      id: 'a' + Date.now().toString(36), kind: 'audio', track: at.id,
+      srcId: c.srcId, url: c.url, start: c.start, end: c.end,
+      pos: tl.tl0 || 0, label: c.label, gain: c.gain || 0, linkedTo: c.id,
+    };
+    S.clips.push(a);
+    c.audioDetached = true;
+    S.sel = a.id;
+    renderProps(); paintTimeline();
+    status('اتفصل الصوت على ' + at.name);
+  };
+  re.onclick = () => {
+    const a = (S.clips || []).find((x) => x.id === S.sel && x.kind === 'audio');
+    const target = a && a.linkedTo ? S.clips.find((x) => x.id === a.linkedTo) : null;
+    if (!a || !target) { status('اختار مقطع صوت مفصول عشان تربطه'); return; }
+    S.clips = S.clips.filter((x) => x.id !== a.id);
+    target.audioDetached = false;
+    S.sel = target.id;
+    renderProps(); paintTimeline();
+    status('اتربط الصوت تاني بـ ' + trkName(target.track));
+  };
+})();
 
 </script>
 </body>
