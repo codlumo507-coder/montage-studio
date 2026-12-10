@@ -1848,9 +1848,14 @@ window.addEventListener('pointerdown', (e) => {
       const t = c.start + (e.clientX - r.left) / S.pxPerSec;
       if (t > c.start + 0.2 && t < c.end - 0.2) {
         const oldEnd = c.end;
+        const tl0 = (timed().find((x) => x.id === c.id) || {}).tl0 || 0;
         c.end = t;
-        const nb = { id: uid(), kind: c.kind, start: t, end: oldEnd, label: c.label };
+        const nb = { id: uid(), kind: c.kind, track: c.track, start: t, end: oldEnd, label: c.label,
+          pos: tl0 + (t - c.start) };
+        if (c.srcId) nb.srcId = c.srcId;
         if (c.url) nb.url = c.url;
+        if (c.gain != null) nb.gain = c.gain;
+        if (c.tf) nb.tf = JSON.parse(JSON.stringify(c.tf));
         S.clips.splice(S.clips.indexOf(c) + 1, 0, nb);
         S.sel = nb.id; renderProps(); paintTimeline();
         status('اتقسم عند ' + fmtV3(t));
