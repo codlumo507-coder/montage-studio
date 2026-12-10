@@ -422,6 +422,24 @@ body{background:#1d1d1d}
 .tl-area .tl-heads .pad{height:20px}
 .toolstrip{padding-top:20px}
 
+/* ===== v38: Premiere-like track proportions, fixed ruler, real playhead ===== */
+.tl-area .track.k-video,.tl-area .trk-h.k-video{height:52px}
+.tl-area .track.k-audio,.tl-area .trk-h.k-audio{height:34px}
+.tl-area .track.k-cap,.tl-area .trk-h.k-cap{height:34px}
+.tl-area{height:var(--tl-h,352px)}
+.ruler{position:sticky;top:0;z-index:6;background:#1a1a1a;height:22px}
+.tl-heads .pad{height:22px}
+#playhead{top:0;bottom:0;width:1px;background:#5fc2fe;box-shadow:0 0 4px rgba(95,194,254,.8)}
+.ph-head{position:absolute;top:0;left:-6px;width:13px;height:11px;background:#5fc2fe;clip-path:polygon(0 0,100% 0,50% 100%);cursor:ew-resize}
+#ruler{cursor:ew-resize}
+.clip.sel{outline:2px solid #5fc2fe;outline-offset:-2px;box-shadow:0 0 0 1px #0a3d5c inset}
+.cap.sel{outline:2px solid #5fc2fe;outline-offset:-2px}
+.ro{cursor:default;user-select:none}
+.wsbar .ro.active,.menubar .ro.active{background:#3a3a3a;color:#fff;padding:4px 10px;border-radius:2px}
+.menubar .ro{padding:3px 8px;color:#cfcfcf}
+.wsbar .ro{padding:4px 10px;color:#b0b0b0}
+.wsbar .ro.active{padding:2px 8px}
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -2772,7 +2790,7 @@ function trkRender() {
   const ph = $('#playhead');
   trkOrdered().forEach((t) => {
     const h = document.createElement('div');
-    h.className = 'th trk-h' + (t.target ? ' tgt-on' : '') + (t.locked ? ' lk-on' : '');
+    h.className = 'th trk-h k-' + t.kind + (t.target ? ' tgt-on' : '') + (t.locked ? ' lk-on' : '');
     h.dataset.track = t.id;
     h.innerHTML = `<span class="tn">${t.name}</span>` +
       (t.kind === 'video' ? `<button class="lk b-tgt${t.target ? ' on' : ''}" type="button" title="تارقت (المسار اللي بينزل عليه السحب)">◎</button>` : '') +
@@ -3135,6 +3153,86 @@ paintTimeline();
   setInterval(() => { updateMon(); drawScope(); }, 500);
   setTimeout(() => { updateBinCount(); buildTrackMixer(); drawScope(); updateMon(); }, 400);
   updateMon();
+})();
+
+
+/* ================= v38: timeline that behaves, and no dead buttons ================= */
+(function timelineV38() {
+  const $1 = (q) => document.querySelector(q);
+
+  /* ---- remove every control that has nothing behind it ---- */
+  document.querySelectorAll('.toolstrip .tool[disabled]').forEach((b) => b.remove());
+  document.querySelectorAll('.menubar .mb, .wsbar .ws-tab, .wsbar .ws-btn, .menubar .mb-ic').forEach((b) => {
+    const sp = document.createElement('span');
+    sp.className = b.className + ' ro';
+    sp.textContent = b.textContent;
+    if (b.classList.contains('active')) sp.classList.add('active');
+    b.replaceWith(sp);
+  });
+  const srcTab = [...document.querySelectorAll('.monitor .ptab')].find((b) => b.disabled);
+  if (srcTab) srcTab.remove();
+  const frameTab = [...document.querySelectorAll('#scopes-tabs .ptab')].find((b) => b.dataset.scope === 'frame');
+  if (frameTab) { frameTab.remove(); const fp = $1('#scope-frame'); if (fp) fp.remove(); }
+  document.querySelectorAll('#bin-tabs .ptab').forEach((b) => { if (b.dataset.bin !== 'proj') b.remove(); });
+  /* the workspace search now filters the project list */
+  const ws = $1('#ws-search'), bs = $1('#bin-search');
+  if (ws && bs) ws.oninput = () => { bs.value = ws.value; bs.dispatchEvent(new Event('input')); };
+
+  /* ---- playhead: full-height line with a draggable head in the ruler ---- */
+  const body = $1('#tl-body');
+  const ph = $1('#playhead');
+  if (ph) {
+    const head = document.createElement('div');
+    head.className = 'ph-head';
+    ph.appendChild(head);
+    const drag = (e) => {
+      const r = body.getBoundingClientRect();
+      const x = e.clientX - r.left + body.scrollLeft;
+      seek(Math.max(0, x / S.pxPerSec));
+      updateClock();
+      e.preventDefault();
+    };
+    let on = false;
+    const start = (e) => { on = true; drag(e); try { body.setPointerCapture(e.pointerId); } catch (err) {} };
+    const move = (e) => { if (on) drag(e); };
+    const end = () => { on = false; };
+    [ph, $1('#ruler')].forEach((el) => {
+      if (!el) return;
+      el.addEventListener('pointerdown', start);
+    });
+    body.addEventListener('pointermove', move);
+    body.addEventListener('pointerup', end);
+    body.addEventListener('pointercancel', end);
+  }
+  function updateClock() {
+    const tc = $1('#tc');
+    if (tc) {
+      const f = (n) => (n < 10 ? '0' : '') + n.toFixed(1);
+      tc.textContent = f(S.t || 0) + ' / ' + f(totalDur());
+    }
+  }
+
+  /* ---- zoom keeps the playhead in view ---- */
+  const zoom = (f) => {
+    const before = S.pxPerSec;
+    S.pxPerSec = Math.max(12, Math.min(200, S.pxPerSec * f));
+    paintTimeline();
+    if (ph) {
+      const at = (S.t || 0) * S.pxPerSec;
+      body.scrollLeft = Math.max(0, at - body.clientWidth / 2);
+    }
+    const z = $1('#sb-zoom');
+    if (z) z.textContent = Math.round(S.pxPerSec) + ' px/s';
+  };
+  const zin = $1('#zoom-in'), zout = $1('#zoom-out');
+  if (zin) zin.onclick = () => zoom(1.4);
+  if (zout) zout.onclick = () => zoom(1 / 1.4);
+  body.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); }
+  }, { passive: false });
+
+  updateClock();
+  paintTimeline();
 })();
 
 </script>
