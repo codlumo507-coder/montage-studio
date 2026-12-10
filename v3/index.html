@@ -4036,7 +4036,10 @@ paintTimeline();
   const _tfOf = tfOf;
   tfOf = function (it) {
     const t = _tfOf(it);
-    if (t && it && it.t0 === undefined && t.vol == null) t.vol = it.gain || 0;
+    if (t && it && it.t0 === undefined) {
+      if (t.vol == null) t.vol = it.gain || 0;
+      if (t.pan == null) t.pan = it.pan || 0;
+    }
     return t;
   };
   function ensurePanners() {
