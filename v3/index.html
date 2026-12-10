@@ -3857,6 +3857,21 @@ paintTimeline();
   setInterval(() => { if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }, 500);
 })();
 
+/* ===== v42e: gain probe for verification ===== */
+(function v42e() {
+  window.__gainProbe = () => {
+    try {
+      const c = clipAt(S.t);
+      const want = c && c.kind === 'broll' ? '#v-broll' : '#v-src';
+      const out = { c: c ? { id: c.id, kind: c.kind, track: c.track, gain: c.gain, det: !!c.audioDetached } : null, want, g: clipGainValue(c), nodes: {} };
+      if (aNodes) Object.keys(aNodes).forEach((k) => { out.nodes[k] = +aNodes[k].g.gain.value.toFixed(3); });
+      out.tracks = (S.tracks || []).map((t) => t.id + ':' + t.kind + (t.muted ? ':M' : '') + (t.solo ? ':S' : ''));
+      out.els = { src: document.querySelector('#v-src').paused, broll: document.querySelector('#v-broll').paused };
+      return out;
+    } catch (e) { return { err: String(e) }; }
+  };
+})();
+
 </script>
 </body>
 </html>
