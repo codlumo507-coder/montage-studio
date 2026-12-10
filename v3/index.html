@@ -4010,8 +4010,9 @@ paintTimeline();
   }
   function localAt(it, tAbs) {
     const tl = timed().find((x) => x.id === it.id);
-    if (!tl) return 0;
-    return Math.max(0, Math.min(tl.dur, tAbs - tl.tl0));
+    if (tl) return Math.max(0, Math.min(tl.dur, tAbs - tl.tl0));
+    if (it && it.t0 !== undefined) return Math.max(0, Math.min(Math.max(0.1, it.t1 - it.t0), tAbs - it.t0));
+    return 0;
   }
   function localOf(it) { return localAt(it, S.t || 0); }
   function animated(it) {
@@ -4560,7 +4561,96 @@ paintTimeline();
   };
 })();
 
-/* v45 placeholder: presets land here */
+/* ================= v45: text animation presets that write real keyframes ================= */
+(function v45() {
+  const q = (s) => document.querySelector(s);
+  function L(cap, p) { cap.kf = cap.kf || {}; return cap.kf[p] || (cap.kf[p] = []); }
+  function put(cap, p, t, v, e) {
+    const a = L(cap, p);
+    const hit = a.find((k) => Math.abs(k.t - t) < 0.03);
+    if (hit) { hit.v = v; if (e) hit.e = e; }
+    else { a.push({ t: +t.toFixed(3), v, e: e || 'linear' }); a.sort((x, y) => x.t - y.t); }
+  }
+  const P = [
+    { id: 'pop', ar: 'بوب داخل', run(c, d, e) { const s = tfOf(c).s || 1; put(c, 's', 0, s * 0.15, e); put(c, 's', d * 0.65, s * 1.12, e); put(c, 's', d, s, e); } },
+    { id: 'grow', ar: 'كبر من صغير', run(c, d, e) { const s = tfOf(c).s || 1; put(c, 's', 0, s * 0.4, e); put(c, 's', d, s, e); } },
+    { id: 'fade', ar: 'ظهور تدريجي', run(c, d, e) { put(c, 'op', 0, 0, e); put(c, 'op', d, 1, e); } },
+    { id: 'fromR', ar: 'دخول من اليمين', run(c, d, e) { const x = tfOf(c).x; put(c, 'x', 0, x + 0.7, e); put(c, 'x', d, x, e); put(c, 'op', 0, 0, e); put(c, 'op', d * 0.8, 1, e); } },
+    { id: 'fromL', ar: 'دخول من الشمال', run(c, d, e) { const x = tfOf(c).x; put(c, 'x', 0, x - 0.7, e); put(c, 'x', d, x, e); put(c, 'op', 0, 0, e); put(c, 'op', d * 0.8, 1, e); } },
+    { id: 'fromT', ar: 'دخول من فوق', run(c, d, e) { const y = tfOf(c).y; put(c, 'y', 0, y - 0.5, e); put(c, 'y', d, y, e); put(c, 'op', 0, 0, e); put(c, 'op', d * 0.8, 1, e); } },
+    { id: 'fromB', ar: 'دخول من تحت', run(c, d, e) { const y = tfOf(c).y; put(c, 'y', 0, y + 0.5, e); put(c, 'y', d, y, e); put(c, 'op', 0, 0, e); put(c, 'op', d * 0.8, 1, e); } },
+    { id: 'whip', ar: 'ويب سريع', run(c, d, e) { const x = tfOf(c).x; put(c, 'x', 0, x + 1.1, 'ease'); put(c, 'x', d, x, 'ease'); } },
+    { id: 'spin', ar: 'لفة داخل', run(c, d, e) { const s = tfOf(c).s || 1; put(c, 'rot', 0, -14, e); put(c, 'rot', d, 0, e); put(c, 's', 0, s * 0.5, e); put(c, 's', d, s, e); } },
+  ];
+  function selCap() { return S.caps.find((c) => c.id === S.sel); }
+  function applyTo(cap, preset, dur, ease) {
+    const p = P.find((x) => x.id === preset);
+    if (!p || !cap) return;
+    cap.kf = cap.kf || {};
+    ['s', 'x', 'y', 'rot', 'op'].forEach((k) => { delete cap.kf[k]; });
+    p.run(cap, Math.max(0.1, dur), ease || 'ease');
+    applyKFs(); paintTimeline(); renderProps();
+    status('اتطبقت حركة "' + p.ar + '" — الكي فريمز جاهزة للتعديل');
+  }
+  function split(cap, mode, stagger, preset, dur, ease) {
+    const raw = String(cap.text || '').trim();
+    if (!raw) { status('الكابشن فاضي'); return; }
+    const units = mode === 'word' ? raw.split(/\s+/) : Array.from(raw);
+    if (units.length < 2) { status('محتاج كلمتين على الأقل'); return; }
+    const idx = S.caps.indexOf(cap);
+    const made = [];
+    units.forEach((u, i) => {
+      const c = JSON.parse(JSON.stringify(cap));
+      c.id = 'c' + Math.random().toString(36).slice(2, 8);
+      c.text = u;
+      c.t0 = Math.min(Math.max(0, cap.t1 - 0.2), cap.t0 + i * stagger);
+      c.t1 = cap.t1;
+      c.kf = {};
+      S.caps.push(c);
+      made.push(c);
+    });
+    S.caps.splice(idx, 1);
+    made.forEach((c) => applyTo(c, preset, dur, ease));
+    S.sel = made[0].id;
+    paintTimeline(); renderProps();
+    status('اتقسم لـ' + made.length + ' ' + (mode === 'word' ? 'كلمة' : 'حرف') + ' — كل واحد فيه كي فريمز');
+  }
+
+  function mount() {
+    const host = q('#insp');
+    const old = q('#preset-block');
+    if (old) old.remove();
+    const cap = selCap();
+    if (!host || !cap) return;
+    const b = document.createElement('div');
+    b.id = 'preset-block';
+    b.className = 'block';
+    b.innerHTML = '<h3>حركات جاهزة للنص</h3>'
+      + '<div class="row" style="gap:6px;display:flex;align-items:center;margin-bottom:6px">'
+      + '<label style="font-size:11px">مدة</label><input class="in num" id="ps-dur" type="number" step="0.1" value="0.5" style="width:62px">'
+      + '<label style="font-size:11px">إيقاع</label><input class="in num" id="ps-stag" type="number" step="0.02" value="0.12" style="width:62px">'
+      + '<select class="in sel" id="ps-ease" style="width:76px"><option value="ease">ناعم</option><option value="linear">خطي</option></select></div>'
+      + '<div class="ps-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:5px">'
+      + P.map((p) => '<button class="btn ghost sm ps" data-p="' + p.id + '" type="button">' + p.ar + '</button>').join('')
+      + '</div>'
+      + '<div class="row" style="display:flex;gap:5px;margin-top:6px">'
+      + '<button class="btn ghost sm" id="ps-word" type="button">كلمة كلمة</button>'
+      + '<button class="btn ghost sm" id="ps-letter" type="button">حرف حرف</button></div>'
+      + '<p class="hint">الحركة بتتكتب كي فريمز تقدر تعدّلها أو تمسحها.</p>';
+    host.appendChild(b);
+    const dur = () => parseFloat(q('#ps-dur').value) || 0.5;
+    const stag = () => parseFloat(q('#ps-stag').value) || 0.12;
+    const ease = () => q('#ps-ease').value;
+    b.querySelectorAll('.ps').forEach((btn) => { btn.onclick = () => applyTo(selCap(), btn.dataset.p, dur(), ease()); });
+    q('#ps-word').onclick = () => split(selCap(), 'word', stag(), 'fade', dur(), ease());
+    q('#ps-letter').onclick = () => split(selCap(), 'letter', stag() / 2, 'fade', dur(), ease());
+  }
+  const _mount = V33.mount;
+  V33.mount = function () { _mount.apply(null, arguments); try { mount(); } catch (e) {} };
+  window.__presets = () => P.map((p) => p.id);
+  window.__applyPreset = (id, dur, ease) => { applyTo(selCap(), id, dur || 0.5, ease || 'ease'); return selCap() ? selCap().kf : null; };
+  window.__splitCap = (mode, stagger) => { const c = selCap(); if (c) split(c, mode || 'word', stagger || 0.12, 'fade', 0.4, 'ease'); return S.caps.length; };
+})();
 
 /* ================= v46: a monitor with real height, resizable and remembered ================= */
 (function v46() {
