@@ -466,6 +466,12 @@ body{background:#1d1d1d}
 .tl-grid{overflow:hidden;min-width:0}
 .tl-body{max-width:100%}
 
+/* ===== v41: clips always paint and hit above their lane ===== */
+.tl-body .track{position:relative;z-index:1}
+.tl-body .clip,.tl-body .cap{position:absolute;z-index:3}
+.tl-body .playhead{z-index:9}
+.tl-body .mk{z-index:10}
+
 </style>
 </head>
 <body data-mob="monitor">
