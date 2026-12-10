@@ -3480,6 +3480,28 @@ setInterval(() => { if (AC && AC.state === 'running' && S.playing) audioRefresh(
   };
 })();
 
+/* ---------- seeking must always land on the right frame ---------- */
+const _seekV39 = seek;
+seek = function (t) {
+  _seekV39.apply(null, arguments);
+  const c = clipAt(S.t);
+  if (!c) return;
+  const el = c.kind === 'broll' ? document.querySelector('#v-broll') : document.querySelector('#v-src');
+  if (!el) return;
+  const want = Math.max(0, c.start + (S.t - c.tl0));
+  const apply = () => {
+    try {
+      if (Math.abs(el.currentTime - want) > 0.04) el.currentTime = want;
+    } catch (err) {}
+  };
+  if (el.readyState >= 1) apply();
+  else {
+    el.addEventListener('loadedmetadata', apply, { once: true });
+    el.addEventListener('loadeddata', apply, { once: true });
+  }
+  el.addEventListener('seeked', () => { if (V33 && V33.draw) { /* rAF loop repaints */ } }, { once: true });
+};
+
 /* ---------- keep markers and the snap line drawn on every repaint ---------- */
 const _paintV39 = paintTimeline;
 paintTimeline = function () {
