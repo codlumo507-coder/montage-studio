@@ -416,6 +416,12 @@ body{background:#1d1d1d}
 .tl-heads .th{direction:rtl}
 .col-left .bin{display:flex;flex-direction:column}
 
+/* v37c: fit all tracks in the timeline without scrolling */
+.tl-area{height:var(--tl-h,336px)}
+.tl-area .th,.tl-area .track{height:36px;margin:2px 5px}
+.tl-area .tl-heads .pad{height:20px}
+.toolstrip{padding-top:20px}
+
 </style>
 </head>
 <body data-mob="monitor">
