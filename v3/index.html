@@ -3956,7 +3956,12 @@ paintTimeline();
     });
   }
   const _seek = seek;
-  seek = function () { applyKFs(); return _seek.apply(null, arguments); };
+  seek = function () {
+    const r = _seek.apply(null, arguments);
+    applyKFs();
+    try { paintTimeline(); } catch (e) {}
+    return r;
+  };
   applyKFs();
 
   /* ---- keyframe helpers on the selected item ---- */
