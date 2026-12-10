@@ -317,6 +317,24 @@ body{background:#1d1d1d;color:#fff}
   .bin,.inspector,.monitor,.tl-area{width:auto;height:auto;min-height:0}
 }
 
+/* v36: track headers + unlimited lanes */
+.trk-h{padding:0 4px;gap:2px;font-size:10px}
+.trk-h .tn{font-weight:700;color:#d7e2f2;min-width:16px;letter-spacing:.3px}
+.trk-h .lk{font-size:10px;line-height:1;padding:2px 2px;border-radius:4px;opacity:.55}
+.trk-h .lk.on{opacity:1;color:#5fc2fe}
+.trk-h .b-tgt.on{color:#4096f3;text-shadow:0 0 6px rgba(64,150,243,.7)}
+.trk-h .b-sol.on{background:#005cc8;color:#fff;opacity:1}
+.trk-h .b-del{margin-inline-start:0;opacity:.35}
+.trk-h .b-del:hover{opacity:1;color:#ff6b6b}
+.trk-h.tgt-on{box-shadow:inset 2px 0 0 #4096f3}
+.tl-add{display:flex;gap:6px;margin-inline-start:auto;margin-inline-end:8px}
+.tl-add .btn{font-size:10px;padding:3px 7px}
+.clip.audio{background:#893a04;border-color:#a04a08;top:6px;bottom:6px}
+.clip.audio .t{color:#ffd9b0;font-size:9.5px}
+.clip.dim{opacity:.35}
+.clip.locked{cursor:not-allowed}
+.tl-body{overflow-y:auto}
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -1201,7 +1219,7 @@ async function exportVideo() {
   $('#steps').innerHTML = '';
   try {
     const s1 = step('بجهّز المشاهد'); s1.active();
-    const tl = timed();
+    const tl = timed().filter((c) => trkVisible(c));
     const W = S.media.W, H = S.media.H, fps = S.media.fps;
     const brollUrls = [...new Set(tl.filter((c) => c.kind === 'broll').map((c) => c.url))];
     const brollIdx = new Map();
@@ -1212,7 +1230,7 @@ async function exportVideo() {
       await eng.write(name, await r.arrayBuffer());
       brollIdx.set(brollUrls[i], i + 1);
     }
-    const caps = S.caps.filter((c) => c.text.trim() && c.t1 > c.t0 + 0.15);
+    const caps = S.caps.filter((c) => c.text.trim() && c.t1 > c.t0 + 0.15 && trkCapsVisible());
     const capNames = [], capPos = [];
     for (let i = 0; i < caps.length; i++) {
       const packed = await capPngTight(caps[i]);
@@ -1281,7 +1299,7 @@ async function exportVideo() {
       } else {
         F.push(`[bg${i}]null[v${i}]`);
       }
-      if (!c.gap && si != null && metas[si] && metas[si].hasAudio) {
+      if (!c.gap && si != null && metas[si] && metas[si].hasAudio && trkAudioOk(c)) {
         F.push(`[${si}:a]atrim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`);
       } else {
         F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
@@ -1362,7 +1380,7 @@ $$('.tab').forEach((t) => (t.onclick = () => {
 $('#ruler').onclick = (e) => { const r = $('#ruler').getBoundingClientRect(); seek((e.clientX - r.left) / S.pxPerSec); };
 
 /* drag from bin onto a track at the dropped time */
-['#track-video', '#track-caps', '#tl-body'].forEach((q) => {
+['#tl-body'].forEach((q) => {
   const el = $(q);
   if (!el) return;
   el.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
@@ -1373,17 +1391,19 @@ $('#ruler').onclick = (e) => { const r = $('#ruler').getBoundingClientRect(); se
     if (!s) return;
     const body = $('#tl-body').getBoundingClientRect();
     const at = Math.max(0, (e.clientX - body.left + $('#tl-body').scrollLeft) / S.pxPerSec);
-    const tr = e.target.closest ? e.target.closest('#track-video') : null;
-    let kind = 'src';
-    if (tr) {
-      const r = tr.getBoundingClientRect();
-      kind = e.clientY - r.top < r.height / 2 ? 'broll' : 'src';
+    const tr = e.target.closest ? e.target.closest('.track') : null;
+    let track = null;
+    if (tr && tr.dataset.kind === 'video' && tr.dataset.track) track = tr.dataset.track;
+    if (!track) {
+      const tt = (S.tracks || []).find((x) => x.kind === 'video' && x.target) || (S.tracks || []).find((x) => x.kind === 'video' && x.name === 'V1');
+      track = tt ? tt.id : 'v1';
     }
-    const c = { id: uid(), kind, srcId: s.id, url: s.url, start: 0, end: s.dur, label: s.name, pos: at };
+    const kind = track === 'v1' ? 'src' : 'broll';
+    const c = { id: uid(), kind, track, srcId: s.id, url: s.url, start: 0, end: s.dur, label: s.name, pos: at };
     S.clips.push(c);
     S.sel = c.id;
     paintTimeline(); renderProps();
-    status('نزلت ' + s.name + ' على ' + (kind === 'broll' ? 'V2' : 'V1') + ' عند ' + at.toFixed(1) + ' ثانية');
+    status('نزلت ' + s.name + ' على ' + trkName(track) + ' عند ' + at.toFixed(1) + ' ثانية');
   });
 });
 
@@ -1415,10 +1435,10 @@ window.addEventListener('pointermove', (e) => {
     else {
       it.pos = Math.max(0, drag.pos0 + dt);
       const under = document.elementFromPoint(e.clientX, e.clientY);
-      const tr = under && under.closest ? under.closest('#track-video') : null;
-      if (tr) {
-        const r = tr.getBoundingClientRect();
-        it.kind = e.clientY - r.top < r.height / 2 ? 'broll' : 'src';
+      const tr = under && under.closest ? under.closest('.track') : null;
+      if (tr && tr.dataset.kind === 'video' && tr.dataset.track) {
+        it.track = tr.dataset.track;
+        it.kind = it.track === 'v1' ? 'src' : 'broll';
       }
     }
   }
@@ -1677,7 +1697,7 @@ function paintStatusBar() {
   const cap = S.caps.find((c) => c.id === S.sel);
   const clip = S.clips.find((c) => c.id === S.sel);
   if (cap) { sel.textContent = 'كابشن: ' + String(cap.text || '').slice(0, 28); tr.textContent = 'المسار: C1'; }
-  else if (clip) { sel.textContent = (clip.kind === 'broll' ? 'B-roll: ' : 'مقطع: ') + String(clip.label || '').slice(0, 24); tr.textContent = 'المسار: ' + (clip.kind === 'broll' ? 'V2' : 'V1'); }
+  else if (clip) { sel.textContent = (clip.kind === 'broll' ? 'B-roll: ' : 'مقطع: ') + String(clip.label || '').slice(0, 24); tr.textContent = 'المسار: ' + trkName(clip.track); }
   else { sel.textContent = 'مفيش اختيار'; tr.textContent = 'المسار: —'; }
 }
 
@@ -2481,6 +2501,193 @@ window.__V34 = { buildXMEML, buildFCPXML, buildEDL };
   });
   window.__shell = { get: () => ({ ...saved }) };
 })();
+
+/* ================= v36: unlimited video/audio tracks + track headers ================= */
+/* Track model: S.tracks = [{id, kind:'video'|'audio'|'cap', name, locked, muted, solo, target}] */
+(function initTracks() {
+  const mk = (id, kind, name, extra) => Object.assign({ id, kind, name, locked: false, muted: false, solo: false, target: false }, extra || {});
+  if (!S.tracks) {
+    S.tracks = [
+      mk('v2', 'video', 'V2'),
+      mk('v1', 'video', 'V1', { target: true }),
+      mk('a1', 'audio', 'A1'),
+      mk('c1', 'cap', 'C1'),
+    ];
+  }
+  (S.clips || []).forEach((c) => { if (!c.track) c.track = c.kind === 'broll' ? 'v2' : 'v1'; });
+  (S.caps || []).forEach((c) => { if (!c.track) c.track = 'c1'; });
+})();
+
+function trkById(id) { return (S.tracks || []).find((t) => t.id === id) || null; }
+function trkVideos() { return S.tracks.filter((t) => t.kind === 'video'); }
+function trkAudios() { return S.tracks.filter((t) => t.kind === 'audio'); }
+function trkCaps() { return S.tracks.filter((t) => t.kind === 'cap'); }
+function trkOrdered() {
+  return trkVideos().slice().reverse().concat(trkAudios(), trkCaps());
+}
+function trkName(id) { const t = trkById(id); return t ? t.name : '—'; }
+function trkAudioFor(c) {
+  const v = trkById(c.track);
+  if (!v || v.kind !== 'video') return null;
+  const n = parseInt(String(v.name).slice(1), 10) || 1;
+  return S.tracks.find((t) => t.kind === 'audio' && t.name === 'A' + n) || null;
+}
+/* which clips are heard/seen: solo wins over mute */
+function trkVisible(c) {
+  const t = trkById(c.track) || trkById(c.kind === 'broll' ? 'v2' : 'v1');
+  if (!t) return true;
+  const solos = trkVideos().filter((x) => x.solo);
+  if (solos.length) return !!t.solo;
+  return !t.muted;
+}
+function trkAudioOk(c) {
+  const a = trkAudioFor(c);
+  if (!a) return true;
+  const solos = trkAudios().filter((x) => x.solo);
+  if (solos.length) return !!a.solo;
+  return !a.muted;
+}
+function trkCapsVisible() {
+  const t = trkCaps()[0];
+  return t ? !t.muted : true;
+}
+
+/* ---- DOM: headers + lanes ---- */
+function trkRender() {
+  const heads = document.querySelector('.tl-heads');
+  const body = $('#tl-body');
+  if (!heads || !body) return;
+  heads.querySelectorAll('.th').forEach((n) => n.remove());
+  body.querySelectorAll('.track').forEach((n) => n.remove());
+  const ph = $('#playhead');
+  trkOrdered().forEach((t) => {
+    const h = document.createElement('div');
+    h.className = 'th trk-h' + (t.target ? ' tgt-on' : '') + (t.locked ? ' lk-on' : '');
+    h.dataset.track = t.id;
+    h.innerHTML = `<span class="tn">${t.name}</span>` +
+      (t.kind === 'video' ? `<button class="lk b-tgt${t.target ? ' on' : ''}" type="button" title="تارقت (المسار اللي بينزل عليه السحب)">◎</button>` : '') +
+      `<button class="lk b-lk${t.locked ? ' on' : ''}" type="button" title="قفل المسار">${t.locked ? '🔒' : '🔓'}</button>` +
+      `<button class="lk b-mt${t.muted ? ' on' : ''}" type="button" title="كتم المسار">${t.muted ? '🔇' : '👁'}</button>` +
+      `<button class="lk b-sol${t.solo ? ' on' : ''}" type="button" title="سولو">S</button>` +
+      (t.kind === 'video' && t.name !== 'V1' ? `<button class="lk b-del" type="button" title="حذف المسار">✕</button>` : '');
+    heads.appendChild(h);
+    const lane = document.createElement('div');
+    lane.className = 'track';
+    lane.dataset.track = t.id;
+    lane.dataset.kind = t.kind;
+    lane.id = t.id === 'v1' ? 'track-video' : t.id === 'v2' ? 'track-broll' : t.id === 'a1' ? 'track-audio' : t.id === 'c1' ? 'track-caps' : 'trk-' + t.id;
+    body.insertBefore(lane, ph || null);
+  });
+  heads.style.overflowY = 'hidden';
+  if (!body._trkScroll) {
+    body._trkScroll = true;
+    body.addEventListener('scroll', () => { heads.scrollTop = body.scrollTop; });
+  }
+}
+
+/* header clicks */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest ? e.target.closest('.trk-h button') : null;
+  if (!b) return;
+  const id = b.closest('.trk-h').dataset.track;
+  const t = trkById(id);
+  if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if (b.classList.contains('b-lk')) t.locked = !t.locked;
+  else if (b.classList.contains('b-mt')) t.muted = !t.muted;
+  else if (b.classList.contains('b-sol')) t.solo = !t.solo;
+  else if (b.classList.contains('b-tgt')) {
+    trkVideos().forEach((x) => (x.target = false));
+    t.target = true;
+  } else if (b.classList.contains('b-del')) {
+    if (t.kind === 'video' && trkVideos().length <= 1) { status('لازم يفضل مسار فيديو واحد على الأقل'); return; }
+    if (t.kind === 'audio' && trkAudios().length <= 1) { status('لازم يفضل مسار صوت واحد على الأقل'); return; }
+    const n = (S.clips || []).filter((c) => c.track === t.id).length;
+    if (n && !confirm(`المسار ${t.name} فيه ${n} مقطع. أحذفه هو والمقاطع اللي عليه؟`)) return;
+    S.clips = (S.clips || []).filter((c) => c.track !== t.id);
+    S.tracks = S.tracks.filter((x) => x.id !== t.id);
+    renderProps();
+  }
+  trkRender(); paintTimeline();
+  status('المسارات: ' + trkVideos().map((x) => x.name).join(' ') + ' · ' + trkAudios().map((x) => x.name).join(' '));
+});
+
+/* add-track buttons in the timeline header */
+(function addButtons() {
+  const bar = document.querySelector('.tl-head');
+  if (!bar) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'tl-add';
+  wrap.innerHTML = '<button class="btn sm" id="tl-addv" type="button">＋ مسار فيديو</button><button class="btn sm" id="tl-adda" type="button">＋ مسار صوت</button>';
+  bar.insertBefore(wrap, bar.querySelector('.tl-zoom'));
+  $('#tl-addv').onclick = () => {
+    const n = Math.max(0, ...trkVideos().map((t) => parseInt(t.name.slice(1), 10) || 0)) + 1;
+    S.tracks.push({ id: 'v' + n + '_' + Date.now().toString(36), kind: 'video', name: 'V' + n, locked: false, muted: false, solo: false, target: false });
+    trkRender(); paintTimeline(); status('اتضاف مسار V' + n);
+  };
+  $('#tl-adda').onclick = () => {
+    const n = Math.max(0, ...trkAudios().map((t) => parseInt(t.name.slice(1), 10) || 0)) + 1;
+    S.tracks.push({ id: 'a' + n + '_' + Date.now().toString(36), kind: 'audio', name: 'A' + n, locked: false, muted: false, solo: false, target: false });
+    trkRender(); paintTimeline(); status('اتضاف مسار A' + n);
+  };
+})();
+
+/* ---- painting: distribute clips to their tracks, draw linked audio bars ---- */
+const _paintTL4 = paintTimeline;
+paintTimeline = function () {
+  const body = $('#tl-body');
+  if (body) body.querySelectorAll('.track').forEach((t) => t.querySelectorAll('.clip,.cap').forEach((n) => n.remove()));
+  _paintTL4.apply(null, arguments);
+  if (!body) return;
+  const px = S.pxPerSec;
+  const anySolo = trkVideos().some((t) => t.solo);
+  const anyAudSolo = trkAudios().some((t) => t.solo);
+  const tl = timed();
+  let w = 0;
+  tl.forEach((c) => {
+    const lane = body.querySelector('.track[data-track="' + c.track + '"]') || $('#track-video');
+    const el = body.querySelector('.clip[data-id="' + c.id + '"]');
+    if (el && lane) { lane.appendChild(el); w = Math.max(w, lane.scrollWidth); }
+    const t = trkById(c.track);
+    const dim = t && ((anySolo && !t.solo) || t.muted);
+    if (el && dim) el.classList.add('dim');
+    if (el && t && t.locked) el.classList.add('locked');
+  });
+  /* linked audio bars */
+  tl.forEach((c) => {
+    const a = trkAudioFor(c);
+    if (!a) return;
+    const lane = body.querySelector('.track[data-track="' + a.id + '"]');
+    if (!lane) return;
+    const ad = document.createElement('div');
+    ad.className = 'clip audio' + (S.sel === c.id ? ' sel' : '') + ((anyAudSolo && !a.solo) || a.muted ? ' dim' : '');
+    ad.dataset.id = c.id;
+    ad.style.left = c.tl0 * px + 'px';
+    ad.style.width = Math.max(8, c.dur * px) + 'px';
+    ad.innerHTML = '<div class="t">' + String(c.label || '').slice(0, 22) + '</div>';
+    lane.appendChild(ad);
+  });
+  /* widths so the ruler and lanes scroll together */
+  const vw = ($('#track-video') || {}).style ? $('#track-video').style.width : '';
+  if (vw) body.querySelectorAll('.track').forEach((t) => (t.style.width = vw));
+};
+
+/* ---- lock: block dragging clips on a locked track ---- */
+$('#tl-body').addEventListener('pointerdown', (e) => {
+  const el = e.target.closest ? e.target.closest('.clip,.cap') : null;
+  if (!el) return;
+  const isCap = el.classList.contains('cap');
+  const item = isCap ? (S.caps || []).find((c) => c.id === el.dataset.id) : (S.clips || []).find((c) => c.id === el.dataset.id);
+  if (!item) return;
+  const t = trkById(item.track);
+  if (t && t.locked) {
+    e.stopImmediatePropagation(); e.preventDefault();
+    status('المسار ' + t.name + ' مقفول — افتحه الأول');
+  }
+}, true);
+
+trkRender();
+paintTimeline();
 
 </script>
 </body>
