@@ -4930,15 +4930,19 @@ paintTimeline();
       const fx = POST[post];
       if (!fx) return null;
       const a = Math.max(0, w0).toFixed(3), b = Math.max(0.05, w0 + d).toFixed(3), h = Math.max(0.05, d / 2).toFixed(3);
+      const sw = Math.max(16, Math.round(W / 4 / 2) * 2), sh = Math.max(16, Math.round(H / 4 / 2) * 2);
       const k = ++PQ;
       const out = 'xq' + k;
+      /* the effect layer is built at quarter size and padded with transparent frames back to t=0,
+         so the overlay never has to buffer frames waiting for the layer to start */
       return {
         out,
         filters: [
           '[' + inL + ']split=2[xq' + k + 'a][xq' + k + 'b]',
-          '[xq' + k + 'b]trim=start=' + a + ':end=' + b + ',setpts=PTS-STARTPTS,' + fx + ',format=rgba,'
-            + 'fade=t=in:st=0:d=' + h + ':alpha=1,fade=t=out:st=' + h + ':d=' + h + ':alpha=1,setpts=PTS+' + a + '/TB[xq' + k + 'e]',
-          '[xq' + k + 'a][xq' + k + 'e]overlay=0:0:enable=\'between(t,' + a + ',' + b + ')\'[' + out + ']',
+          '[xq' + k + 'b]trim=start=' + a + ':end=' + b + ',setpts=PTS-STARTPTS,scale=' + sw + ':' + sh + ',' + fx + ',format=rgba,'
+            + 'fade=t=in:st=0:d=' + h + ':alpha=1,fade=t=out:st=' + h + ':d=' + h + ':alpha=1,'
+            + 'tpad=start_duration=' + a + ':color=black@0,scale=' + W + ':' + H + '[xq' + k + 'e]',
+          '[xq' + k + 'a][xq' + k + 'e]overlay=0:0:eof_action=repeat[' + out + ']',
         ],
       };
     } catch (e) { return null; }
