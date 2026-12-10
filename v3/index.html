@@ -4162,7 +4162,11 @@ paintTimeline();
       const pp = idMap[e.target && e.target.id];
       if (!pp) return;
       if (!it.kf || !it.kf[pp] || !it.kf[pp].length) return;
-      const v = tfOf(it)[pp];
+      let v = tfOf(it)[pp];
+      if (pp === 'vol' && e.target && e.target.value !== '' && e.target.value != null) {
+        const nv = parseFloat(e.target.value);
+        if (isFinite(nv)) { v = nv; tfOf(it).vol = nv; }
+      }
       if (v == null) return;
       if (pp === 'vol') it.gain = v;
       putKf(it, pp, localOf(it), v);
