@@ -4774,7 +4774,10 @@ paintTimeline();
       const list = byTrack[tr].sort((a, b) => a.tl0 - b.tl0);
       for (let i = 0; i < list.length - 1; i++) {
         const a = list[i], b = list[i + 1];
-        if (Math.abs(b.tl0 - a.tl1) < 0.14) out.push({ a, b, t: b.tl0, track: tr });
+        const rec = trans().find((x) => x.clipId === b.id) || null;
+        const butt = Math.abs(b.tl0 - a.tl1) < 0.14;
+        const overlap = rec && Math.abs(b.tl0 + (rec.dur || 0) - a.tl1) < 0.14;
+        if (butt || overlap) out.push({ a, b, t: a.tl1, track: tr, rec, overlap: !!overlap });
       }
     });
     return out;
@@ -4786,23 +4789,41 @@ paintTimeline();
       const j = joints().find((k) => k.b.id === x.clipId);
       if (!j) continue;
       const d = Math.max(0.1, Math.min(x.dur || 0.6, j.a.dur, j.b.dur));
-      const t0 = j.b.tl0 - d;
-      if (tAbs >= t0 && tAbs < j.b.tl0) return { a: j.a, b: j.b, d, t0, p: (tAbs - t0) / d, kind: x.kind, rec: x };
+      /* the second clip sits d seconds earlier, so the two clips overlap for d seconds:
+         the window is [b.tl0, b.tl0 + d] and it ends exactly where the first clip ends */
+      const t0 = j.b.tl0;
+      if (tAbs >= t0 - 0.001 && tAbs < t0 + d) return { a: j.a, b: j.b, d, t0, p: Math.max(0, Math.min(1, (tAbs - t0) / d)), kind: x.kind, rec: x };
     }
     return null;
   }
   window.__transRegion = region;
   window.__transJoints = () => joints().map((j) => ({ a: j.a.id, b: j.b.id, t: +j.t.toFixed(3), track: j.track }));
+  /* put a moved set of clips back where they were before the overlap */
+  function unshift(rec) {
+    if (!rec || !rec.moved || !rec.moved.length) return;
+    const set = new Set(rec.moved);
+    (S.clips || []).forEach((c) => { if (set.has(c.id)) { c.tl0 += rec.dur; c.tl1 += rec.dur; } });
+  }
   window.__transApply = (clipId, kind, dur) => {
+    const j0 = joints().find((k) => k.b.id === clipId);
+    if (!j0) return { ok: false, why: 'no joint' };
+    const prev = trans().find((x) => x.clipId === clipId);
+    if (prev) { unshift(prev); S.trans = trans().filter((x) => x.clipId !== clipId); }
     const j = joints().find((k) => k.b.id === clipId);
-    if (!j) return { ok: false, why: 'no joint' };
-    const list = trans().filter((x) => x.clipId !== clipId);
+    if (!j) return { ok: false, why: 'no joint after undo' };
     const d = Math.max(0.15, Math.min(dur || 0.6, Math.min(j.a.dur, j.b.dur) - 0.05));
-    list.push({ id: 'tr' + Math.random().toString(36).slice(2, 7), clipId, kind: kind || 'dissolve', dur: d });
-    S.trans = list;
+    /* Premiere-style overlap: the second clip and everything after it moves left by d,
+       on every track, so linked audio stays locked and the sequence gets d shorter */
+    const cut = j.a.tl1;
+    const moved = [];
+    (S.clips || []).forEach((c) => {
+      if (c.tl0 >= cut - 0.001) { c.tl0 = +(c.tl0 - d).toFixed(4); c.tl1 = +(c.tl1 - d).toFixed(4); moved.push(c.id); }
+    });
+    S.trans = [...trans(), { id: 'tr' + Math.random().toString(36).slice(2, 7), clipId, kind: kind || 'dissolve', dur: d, moved, cut: +cut.toFixed(3) }];
     paintTimeline();
+    try { paintInspector(); } catch (e) {}
     status('اتحط انتقال "' + KIND(kind).ar + '" عند الوصلة — ' + d.toFixed(2) + 'ث');
-    return { ok: true, dur: d };
+    return { ok: true, dur: d, cut: +cut.toFixed(3), moved: moved.length, total: +(totalDur()).toFixed(3) };
   };
 
   /* ---------- export plan: which segment pairs get an xfade ---------- */
@@ -4840,21 +4861,33 @@ paintTimeline();
       delete el.dataset.muted; delete el.dataset.prevStyle; delete el.dataset.prevHidden;
     });
   }
+  /* the two sides of a transition get their own hidden videos, so the base preview's
+     own element is never fought over while both clips sit under the playhead */
+  let VA = null;
+  function vidA() {
+    if (VA && VA.isConnected) return VA;
+    VA = document.createElement('video');
+    VA.muted = true; VA.playsInline = true; VA.preload = 'auto';
+    VA.style.cssText = 'position:fixed;left:-8px;top:-8px;width:2px;height:2px;opacity:0;pointer-events:none;';
+    document.body.appendChild(VA);
+    return VA;
+  }
   function prep() {
     const R = region(S.t);
-    const vs = $v('#v-src'), vb = $v('#v-broll');
-    if (!vs || !vb) return;
+    const vb = $v('#v-broll');
+    const va = vidA();
+    if (!va || !vb) return;
     if (!R) return;
     const setEl = (el, c) => {
       const url = c.url || (S.sources[0] && S.sources[0].url) || '';
       if (url && el.dataset.url !== url) { el.dataset.url = url; el.src = url; }
       mute(el);
     };
-    setEl(vs, R.a); setEl(vb, R.b);
+    setEl(va, R.a); setEl(vb, R.b);
     const ta = R.a.start + (S.t - R.a.tl0);
-    if (Math.abs(vs.currentTime - ta) > 0.2) { try { vs.currentTime = Math.max(0, ta); } catch (e) {} }
+    if (Math.abs(va.currentTime - ta) > 0.12) { try { va.currentTime = Math.max(0, ta); } catch (e) {} }
     const tb = R.b.start + Math.max(0, S.t - R.t0);
-    if (Math.abs(vb.currentTime - tb) > 0.2) { try { vb.currentTime = Math.max(0, tb); } catch (e) {} }
+    if (Math.abs(vb.currentTime - tb) > 0.12) { try { vb.currentTime = Math.max(0, tb); } catch (e) {} }
   }
   function blend(ctx, cv, R) {
     const box = frameBox(cv);
@@ -4862,6 +4895,15 @@ paintTimeline();
     const el = $v('#v-broll');
     const t = tfOf(R.b);
     const k = R.kind;
+    /* draw the outgoing clip first at full strength: the base preview may have drawn either
+       clip here, and a transition has to start from a known frame */
+    const av = vidA();
+    const ta2 = tfOf(R.a);
+    if (av && av.readyState >= 2) {
+      const adw = box.w * (ta2.s || 1), adh = box.h * (ta2.s || 1);
+      ctx.globalAlpha = 1;
+      try { ctx.drawImage(av, box.x + (ta2.x == null ? 0.5 : ta2.x) * box.w - adw / 2, box.y + (ta2.y == null ? 0.5 : ta2.y) * box.h - adh / 2, adw, adh); } catch (e) {}
+    }
     ctx.save();
     if (k === 'dipBlack' || k === 'dipWhite') {
       const mid = 1 - Math.abs(2 * p - 1);
@@ -4928,7 +4970,7 @@ paintTimeline();
         const b = document.createElement('div');
         b.className = 'trans-badge';
         b.dataset.clip = x.clipId;
-        b.style.left = ((j.b.tl0 - d) * S.pxPerSec) + 'px';
+        b.style.left = (j.b.tl0 * S.pxPerSec) + 'px';
         b.style.width = (d * S.pxPerSec) + 'px';
         b.innerHTML = '<span class="tb-lbl">' + KIND(x.kind).ar + '</span><b class="tb-h l"></b><b class="tb-h r"></b>';
         el.parentNode.appendChild(b);
