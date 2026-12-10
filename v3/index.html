@@ -513,9 +513,9 @@ body{background:#1d1d1d}
 .trans-card:hover{border-color:#f0b429}
 .trans-card.dragging{opacity:.6}
 .clip.joint-hi{outline:2px solid #f0b429;outline-offset:-2px}
-.trans-badge{position:absolute;top:-2px;height:14px;background:linear-gradient(180deg,#f0b429,#c98a12);border-radius:3px;z-index:7;display:flex;align-items:center;justify-content:center;cursor:ew-resize}
+.trans-badge{position:absolute;top:-2px;height:15px;min-width:34px;background:linear-gradient(180deg,#f0b429,#c98a12);border-radius:3px;z-index:7;display:flex;align-items:center;justify-content:center;cursor:ew-resize}
 .trans-badge .tb-lbl{font-size:9px;color:#141414;font-weight:800;pointer-events:none;white-space:nowrap;overflow:hidden}
-.trans-badge .tb-h{position:absolute;top:0;bottom:0;width:4px;background:rgba(0,0,0,.35);cursor:ew-resize}
+.trans-badge .tb-h{position:absolute;top:0;bottom:0;width:6px;background:rgba(0,0,0,.35);cursor:ew-resize}
 .trans-badge .tb-h.l{left:0}.trans-badge .tb-h.r{right:0}
 
 </style>
@@ -4791,6 +4791,22 @@ paintTimeline();
 
   /* ---------- preview: draw both sides across the joint ---------- */
   const $v = (s) => document.querySelector(s);
+  /* keep the raw <video> elements decodable but out of the monitor: the canvas is the display */
+  function mute(el) {
+    if (!el) return;
+    if (!el.dataset.muted) { el.dataset.muted = '1'; el.dataset.prevStyle = el.getAttribute('style') || ''; el.dataset.prevHidden = el.classList.contains('hidden') ? '1' : ''; }
+    el.style.cssText = 'position:fixed;left:-8px;top:-8px;width:2px;height:2px;opacity:0;pointer-events:none;';
+    el.classList.remove('hidden');
+  }
+  function unmute() {
+    ['#v-src', '#v-broll'].forEach((s) => {
+      const el = $v(s);
+      if (!el || !el.dataset.muted) return;
+      el.setAttribute('style', el.dataset.prevStyle || '');
+      if (el.dataset.prevHidden === '1') el.classList.add('hidden');
+      delete el.dataset.muted; delete el.dataset.prevStyle; delete el.dataset.prevHidden;
+    });
+  }
   function prep() {
     const R = region(S.t);
     const vs = $v('#v-src'), vb = $v('#v-broll');
@@ -4799,7 +4815,7 @@ paintTimeline();
     const setEl = (el, c) => {
       const url = c.url || (S.sources[0] && S.sources[0].url) || '';
       if (url && el.dataset.url !== url) { el.dataset.url = url; el.src = url; }
-      el.classList.remove('hidden');
+      mute(el);
     };
     setEl(vs, R.a); setEl(vb, R.b);
     const ta = R.a.start + (S.t - R.a.tl0);
@@ -4855,7 +4871,7 @@ paintTimeline();
     ctx.restore();
   }
   const _seekT = seek;
-  seek = function () { const r = _seekT.apply(null, arguments); try { prep(); } catch (e) {} return r; };
+  seek = function () { const r = _seekT.apply(null, arguments); try { if (region(S.t)) prep(); else unmute(); } catch (e) {} return r; };
   const _drawT = V33.draw;
   V33.draw = function (ctx, cv) {
     const R = region(S.t);
