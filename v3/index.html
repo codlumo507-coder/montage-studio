@@ -950,7 +950,8 @@ async function importFiles(files) {
     const f = list[i];
     status('بضيف ' + f.name + ' (' + (i + 1) + '/' + list.length + ')...');
     const url = URL.createObjectURL(f);
-    const m = await mediaDur(url);
+    let m = await mediaDur(url);
+    for (let k = 0; k < 3 && !m.dur; k++) { await new Promise((r) => setTimeout(r, 600)); m = await mediaDur(url); }
     const thumb = await thumbOf(url);
     const src = { id: uid(), name: f.name, url, dur: m.dur || 8, W: m.W, H: m.H, thumb, file: f };
     S.sources.push(src);
@@ -1700,8 +1701,9 @@ importFiles = async function (files) {
   if (!f) return;
   V32.file = f;
   const ok = await probeDecode(f);
-  decodeStatus(ok, /\.mov$/i.test(f.name) ? 'HEVC في .mov' : 'HEVC');
-  if (ok) status('جاهز · الفيديو بيتقرأ تمام');
+  const playable = ok || (S.sources || []).some((s) => s.dur > 0.2);
+  if (!playable) decodeStatus(false, /\.mov$/i.test(f.name) ? 'HEVC في .mov' : 'HEVC');
+  else status('جاهز · الفيديو بيتقرأ تمام');
 };
 
 async function transcodeAndReimport() {
