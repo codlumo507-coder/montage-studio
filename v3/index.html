@@ -112,7 +112,6 @@ textarea.in{resize:vertical;min-height:64px}
 .modal-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(440px,92vw)}
 .modal-card h3{margin:0 0 6px}
 .modal-card .actions{display:flex;gap:8px;margin-top:12px}
-
 /* ================= v3: NLE layout ================= */
 body{overflow:hidden}
 .nle{display:grid;height:calc(100vh - 53px);gap:10px;padding:10px;
@@ -152,7 +151,6 @@ grid-template-areas:"bin monitor inspector" "timeline timeline timeline"}
 .tl-body{flex:1 1 auto;min-width:0}
 .clip.razor,.cap.razor{cursor:crosshair}
 .mob-nav{display:none}
-
 @media(max-width:860px){
 .nle{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);grid-template-areas:"monitor";gap:0;padding:0 0 58px}
 .pane{display:none;border:0;border-radius:0}
@@ -175,7 +173,6 @@ background:#0d1017;border-top:1px solid var(--line);z-index:60}
 .tl-heads{grid-template-columns:none}
 .tl-grid{grid-template-columns:86px minmax(0,1fr)}
 }
-
 /* status bar + extra tracks */
 .statusbar{position:fixed;inset-inline:0;bottom:0;height:26px;display:flex;align-items:center;gap:16px;
 padding:0 12px;background:#0b0e14;border-top:1px solid var(--line);font-size:11px;color:var(--mut);z-index:40;direction:rtl}
@@ -194,7 +191,6 @@ padding:0 12px;background:#0b0e14;border-top:1px solid var(--line);font-size:11p
 .th{height:46px}
 .track{height:46px}
 }
-
 /* ---- mobile fixes (override) ---- */
 .bin-item .nm{direction:ltr;unicode-bidi:plaintext;text-align:right}
 .clip .t,.cap .t{direction:ltr;unicode-bidi:plaintext}
@@ -216,43 +212,36 @@ body[data-mob="timeline"] .tl-area,body[data-mob="inspector"] .inspector{display
 .statusbar{bottom:56px}
 .monitor .canvas{margin:6px}
 }
-
 /* timeline always runs left→right, like every NLE, even in an RTL page */
 .tl-body{direction:ltr}
 .tl-body .track,.tl-body .ruler{direction:ltr}
 .clip .t,.cap .t{text-align:right}
 .th{direction:rtl}
-
 /* preview must always fit the whole frame, never crop */
 .canvas{display:flex;align-items:center;justify-content:center;padding:8px}
 .canvas video{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:#000}
 .canvas .empty{position:absolute}
 @media(max-width:860px){.canvas{padding:4px}}
-
 /* visible labels on the toolbar + auto-edit button */
 .tool{width:auto;min-width:34px;padding:0 8px;display:inline-flex;align-items:center;gap:5px;font-family:inherit;font-weight:700}
 .tool .lb{font-size:11px;font-weight:700;color:inherit}
 @media(max-width:1180px){.tool .lb{display:none}}
 .btn.auto{background:linear-gradient(180deg,#7c5cff,#5b3fd6);color:#fff;border-color:#6b4ef0}
 .btn.auto:hover{filter:brightness(1.08)}
-
 #canvas{position:relative}
 #pv{position:absolute;inset:0;pointer-events:none;z-index:2}
 #btn-transcode{margin-inline-start:8px}
-
 /* multi-clip bin: thumbnails + drag handle */
 .bin-h{font-size:10px;color:#7b8798;margin:2px 4px 6px;line-height:1.5}
 .bin-item .th{width:52px;height:30px;object-fit:cover;border-radius:5px;flex:0 0 auto;background:#0d131c}
 .bin-item{cursor:grab}
 .bin-item:active{cursor:grabbing}
-
 /* v3.3 transform block */
 .tf-block h3{font-size:12px;margin:0 0 4px}
 .tfrow{display:flex;align-items:center;gap:8px;margin:6px 0}
 .tfrow label{font-size:11px;color:#8b98ab;min-width:70px}
 .tfrow .in{flex:1 1 auto;min-width:0}
 #tf-color{width:44px;height:26px;border:1px solid #232c3c;border-radius:6px;background:#0d131c}
-
 /* inspector layout: one clean scroll column, blocks stack, never overlap */
 .inspector{min-height:0;overflow:hidden}
 .insp-body{overflow-y:auto;overflow-x:hidden;min-height:0;padding:10px 10px 16px;display:flex;flex-direction:column;gap:8px}
@@ -265,7 +254,6 @@ body[data-mob="timeline"] .tl-area,body[data-mob="inspector"] .inspector{display
 .tf-grid .in{width:100%;padding:4px 6px;font-size:12px}
 .tf-block h3{margin-bottom:2px}
 @media (max-height:700px){ .keys{display:none} }
-
 /* collapsible shortcuts so the properties panel gets the room */
 .keys-det{padding:6px 10px 8px;border-top:1px solid var(--line);flex:0 0 auto}
 .keys-det summary{cursor:pointer;color:var(--mut);font-weight:800;font-size:11px;list-style:none}
@@ -274,7 +262,6 @@ body[data-mob="timeline"] .tl-area,body[data-mob="inspector"] .inspector{display
 .keys-det[open] summary::before{content:'▾ '}
 .keys-det .keys{border:0;max-height:170px;overflow-y:auto;padding:6px 0 0;display:grid;gap:4px;font-size:11.5px}
 .insp-body{scrollbar-width:thin;scrollbar-color:#2b3a55 transparent}
-
 /* ================= Stage A: Premiere-like shell (colours sampled from Khaled's Premiere 2025 screenshot) ================= */
 :root{
 --bg:#1d1d1d; --panel:#1e1e1e; --panel2:#242424; --line:#303030; --line2:#4b4b4b;
@@ -316,7 +303,6 @@ body{background:#1d1d1d;color:#fff}
 .split{display:none}
 .bin,.inspector,.monitor,.tl-area{width:auto;height:auto;min-height:0}
 }
-
 /* v36: track headers + unlimited lanes */
 .trk-h{padding:0 4px;gap:2px;font-size:10px}
 .trk-h .tn{font-weight:700;color:#d7e2f2;min-width:16px;letter-spacing:.3px}
@@ -334,7 +320,6 @@ body{background:#1d1d1d;color:#fff}
 .clip.dim{opacity:.35}
 .clip.locked{cursor:not-allowed}
 .tl-body{overflow-y:auto}
-
 /* ===== v37: Premiere shell replica (menu bar, workspace row, 3 columns) ===== */
 body{background:#1d1d1d}
 .nle{display:flex;flex-direction:column;gap:0;padding:0;height:calc(100vh - 53px - 24px);background:#1d1d1d}
@@ -405,7 +390,6 @@ body{background:#1d1d1d}
 .tl-wrap{flex-direction:row}
 .toolstrip{flex-direction:row;padding:2px;overflow-x:auto}
 }
-
 /* v37b: force Premiere panel positions (chrome LTR, panel content RTL) */
 .menubar,.wsbar,.ws-grid,.statusbar{direction:ltr}
 .col{direction:ltr}
@@ -415,13 +399,11 @@ body{background:#1d1d1d}
 .tl-heads{direction:ltr}
 .tl-heads .th{direction:rtl}
 .col-left .bin{display:flex;flex-direction:column}
-
 /* v37c: fit all tracks in the timeline without scrolling */
 .tl-area{height:var(--tl-h,336px)}
 .tl-area .th,.tl-area .track{height:36px;margin:2px 5px}
 .tl-area .tl-heads .pad{height:20px}
 .toolstrip{padding-top:20px}
-
 /* ===== v38: Premiere-like track proportions, fixed ruler, real playhead ===== */
 .tl-area .track.k-video,.tl-area .trk-h.k-video{height:52px}
 .tl-area .track.k-audio,.tl-area .trk-h.k-audio{height:34px}
@@ -439,17 +421,14 @@ body{background:#1d1d1d}
 .menubar .ro{padding:3px 8px;color:#cfcfcf}
 .wsbar .ro{padding:4px 10px;color:#b0b0b0}
 .wsbar .ro.active{padding:2px 8px}
-
 .tl-area .track[data-kind="video"]{height:52px}
 .tl-area .track[data-kind="audio"]{height:34px}
 .tl-area .track[data-kind="cap"]{height:34px}
-
 /* ===== v38b: timeline runs left to right like Premiere, interface text stays Arabic ===== */
 .tl-wrap,.tl-grid,.tl-body,.tl-heads,.tl-area .track,.tl-area .ruler{direction:ltr!important}
 #ruler,#playhead{touch-action:none}
 #playhead::after{content:'';position:absolute;top:0;bottom:0;left:-6px;width:13px;cursor:ew-resize}
 #ruler{cursor:ew-resize}
-
 /* ===== v39: markers, snap line, monitor volume ===== */
 .mk{position:absolute;top:0;bottom:0;width:9px;margin-left:-4px;cursor:pointer;z-index:7}
 .mk i{position:absolute;left:3px;top:0;bottom:0;width:3px;background:#d8b23a;border-radius:1px}
@@ -458,14 +437,12 @@ body{background:#1d1d1d}
 .snap-line{position:absolute;top:0;bottom:0;width:1px;background:#ffd400;box-shadow:0 0 4px rgba(255,212,0,.9);z-index:8;pointer-events:none}
 #mon-vol{width:74px;accent-color:#4096f3}
 .transport .btn.icon.sm.on{background:#005cc8;border-color:#005cc8}
-
 /* ===== v40: clip the timeline to its panel so lanes never run under the side panels ===== */
 .col-centre{min-width:0;overflow:hidden}
 .tl-area{overflow:hidden;min-width:0}
 .tl-wrap{overflow:hidden;min-width:0}
 .tl-grid{overflow:hidden;min-width:0}
 .tl-body{max-width:100%}
-
 /* ===== v41: clips always paint and hit above their lane ===== */
 .tl-body .track{position:relative;z-index:1}
 .tl-body .clip,.tl-body .cap{position:absolute;z-index:3}
@@ -489,7 +466,6 @@ body{background:#1d1d1d}
 .kf-ease{font-size:9.5px;background:#0b0e14;color:var(--ink);border:1px solid #26303f;border-radius:4px}
 .kf-x{color:#ff7b7b;cursor:pointer;padding:0 2px}
 .kf-dot{position:absolute;top:-5px;width:7px;height:7px;margin-left:-3px;transform:rotate(45deg);background:#ffd400;border:1px solid #7a6400;pointer-events:none}
-
 /* v45: keyframe state markers */
 .clip.kf-anim{box-shadow:inset 0 0 0 1px #f0b429;}
 .cap.kf-anim{box-shadow:inset 0 0 0 1px #f0b429;}
@@ -497,14 +473,12 @@ body{background:#1d1d1d}
 .kf-clr{cursor:pointer;padding:0 4px;margin-inline-start:4px;color:#ff8080;font-weight:700;}
 .kf-cp{cursor:pointer;padding:0 5px;}
 .kf-sw.on{background:#f0b429;color:#111;}
-
 /* v46: monitor gets real height, resizable seam, remembered */
 .monitor{min-height:clamp(240px, 40vh, 620px);}
 .tl-area{height:var(--tl-h,270px);max-height:calc(100vh - 300px);}
 #tl-split{position:absolute;left:0;right:0;bottom:0;height:8px;cursor:row-resize;z-index:6;background:linear-gradient(180deg,transparent,rgba(240,180,41,.35));border-bottom-left-radius:12px;border-bottom-right-radius:12px;}
 #tl-split:hover{background:linear-gradient(180deg,transparent,rgba(240,180,41,.75));}
 .monitor .canvas{min-height:0;}
-
 /* v47: transitions bin + badges */
 .trans-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
 .trans-card{background:#0e1219;border:1px solid #1b2231;border-radius:8px;padding:3px;cursor:grab;text-align:center}
@@ -517,7 +491,13 @@ body{background:#1d1d1d}
 .trans-badge .tb-lbl{font-size:9px;color:#141414;font-weight:800;pointer-events:none;white-space:nowrap;overflow:hidden}
 .trans-badge .tb-h{position:absolute;top:0;bottom:0;width:6px;background:rgba(0,0,0,.35);cursor:ew-resize}
 .trans-badge .tb-h.l{left:0}.trans-badge .tb-h.r{right:0}
-
+.kf-graph{margin-block:8px;padding:7px;border:1px solid var(--line);border-radius:7px;background:#14171d;min-width:0}
+.kf-graph-head{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;margin-bottom:4px}
+.kf-graph-head strong{font-size:11px;color:#e3e6ee}.kf-graph-head .sel{width:auto;max-width:100%;padding:2px 5px}
+.kf-velocity{display:block;direction:ltr;background:#0e1116;border-radius:4px;cursor:crosshair}
+.kf-velocity text{fill:#a7afbf;font:9px system-ui;direction:ltr}.kf-graph-grid{stroke:#303748;fill:none;stroke-width:1}
+.kf-graph-line{stroke:#f0b429;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.kf-graph-key{fill:none;stroke:#f0b429;stroke-width:2}.kf-graph-playhead{stroke:#67baff;opacity:.8;stroke-width:1}
+.kf-graph-unit{color:#a7afbf;font-size:10px;margin:4px 0 6px}.kf-prop-actions{display:flex;gap:4px;flex-wrap:wrap}.kf-prop-actions button{font-size:10px;white-space:nowrap}
 </style>
 </head>
 <body data-mob="monitor">
@@ -535,7 +515,6 @@ body{background:#1d1d1d}
 <button class="btn ghost sm" id="btn-auto" type="button" title="اختياري: تفريغ ومشاهد وقطع بموديل جوجل">✨ تحرير تلقائي (اختياري)</button>
 </div>
 </header>
-
 <main class="nle">
 <!-- Premiere-style menu bar -->
 <nav class="menubar" aria-label="القوائم">
@@ -554,7 +533,6 @@ body{background:#1d1d1d}
 <button class="mb-ic" type="button" title="إعدادات">⚙</button>
 </span>
 </nav>
-
 <!-- workspace row -->
 <div class="wsbar">
 <div class="ws-tabs">
@@ -571,7 +549,6 @@ body{background:#1d1d1d}
 <input class="ws-search" id="ws-search" type="search" placeholder="ابحث في المشروع" aria-label="بحث">
 </div>
 </div>
-
 <div class="ws-grid">
 <!-- ============ left column: scopes on top, project below ============ -->
 <div class="col col-left">
@@ -611,11 +588,9 @@ body{background:#1d1d1d}
 <button class="tab" data-tab="agent" type="button">✨ تحرير تلقائي</button>
 <button class="tab" data-tab="style" type="button">شكل الكابشن</button>
 </div>
-
 <div class="panel" id="panel-edit">
 <div id="props" class="props"><p class="hint">اختار عنصر من التايملاين عشان تعدّله.</p></div>
 </div>
-
 <div class="panel hidden" id="panel-agent">
 <div class="block">
 <h3>تحليل وتفريغ</h3>
@@ -637,7 +612,6 @@ body{background:#1d1d1d}
 </div>
 <div class="log" id="log"></div>
 </div>
-
 <div class="panel hidden" id="panel-style">
 <h3>شكل الكابشن</h3>
 <div class="styles" id="styles"></div>
@@ -656,9 +630,7 @@ body{background:#1d1d1d}
 </div>
 </aside>
 </div>
-
 <div class="split v" data-split="bin" title="اسحب لتغيير عرض العمود الشمال"></div>
-
 <!-- ============ centre column: program monitor on top, timeline below ============ -->
 <div class="col col-centre">
 <section class="monitor pane">
@@ -692,9 +664,7 @@ body{background:#1d1d1d}
 <span class="pill" id="status">جاهز</span>
 </div>
 </section>
-
 <div class="split h" data-split="tl" title="اسحب لتغيير ارتفاع التايملاين"></div>
-
 <section class="tl-area pane">
 <div class="tl-head">
 <span class="lbl">التايملاين</span>
@@ -739,9 +709,7 @@ body{background:#1d1d1d}
 </div>
 </section>
 </div>
-
 <div class="split v" data-split="insp" title="اسحب لتغيير عرض الخصائص"></div>
-
 <!-- ============ right column: properties on top, meters below ============ -->
 <div class="col col-right">
 <aside class="inspector pane">
@@ -777,7 +745,6 @@ body{background:#1d1d1d}
 </div>
 </div>
 </main>
-
 <footer class="statusbar">
 <span id="sb-track">المسار: —</span>
 <span id="sb-sel">مفيش اختيار</span>
@@ -785,14 +752,12 @@ body{background:#1d1d1d}
 <span id="sb-zoom">42 px/s</span>
 <span id="sb-snap" class="on">سناب</span>
 </footer>
-
 <nav class="mob-nav">
 <button data-mob="bin" type="button">المشروع</button>
 <button data-mob="monitor" type="button" class="active">المونيتور</button>
 <button data-mob="timeline" type="button">التايملاين</button>
 <button data-mob="inspector" type="button">الخصائص</button>
 </nav>
-
 <div class="modal hidden" id="modal">
 <div class="modal-card">
 <h3 id="modal-title">مفتاح Google AI Studio</h3>
@@ -804,7 +769,6 @@ body{background:#1d1d1d}
 </div>
 </div>
 </div>
-
 <script>
 const WORKER_SRC = atob("Ly8gZmZtcGVnLndhc20gc2luZ2xlLXRocmVhZCBjb3JlLCBkcml2ZW4gaW5zaWRlIGEgd29ya2VyIHNvIHRoZSBVSSBzdGF5cyBhbGl2ZS4KbGV0IGNvcmUgPSBudWxsOwoKZnVuY3Rpb24gcG9zdChtLCB0cmFuc2ZlcikgeyBzZWxmLnBvc3RNZXNzYWdlKG0sIHRyYW5zZmVyIHx8IFtdKTsgfQoKc2VsZi5vbm1lc3NhZ2UgPSBhc3luYyAoZSkgPT4gewogIGNvbnN0IGQgPSBlLmRhdGEgfHwge307CiAgY29uc3QgaWQgPSBkLmlkOwogIHRyeSB7CiAgICBpZiAoZC50eXBlID09PSAnaW5pdCcpIHsKICAgICAgaW1wb3J0U2NyaXB0cyhkLmNvcmVKcyk7CiAgICAgIGNvbnN0IGZhY3RvcnkgPSBzZWxmLmNyZWF0ZUZGbXBlZ0NvcmU7CiAgICAgIGlmICh0eXBlb2YgZmFjdG9yeSAhPT0gJ2Z1bmN0aW9uJykgdGhyb3cgbmV3IEVycm9yKCdjcmVhdGVGRm1wZWdDb3JlIG5vdCBmb3VuZCBpbiBjb3JlIGJ1bmRsZScpOwogICAgICBjb25zdCBsb2cgPSAobSkgPT4gcG9zdCh7IHR5cGU6ICdsb2cnLCBtOiBTdHJpbmcobSkgfSk7CiAgICAgIGNvbnN0IHdhc21CaW5hcnkgPSBhd2FpdCAoYXdhaXQgZmV0Y2goZC5jb3JlV2FzbSkpLmFycmF5QnVmZmVyKCk7CiAgICAgIGNvcmUgPSBhd2FpdCBmYWN0b3J5KHsKICAgICAgICB3YXNtQmluYXJ5LAogICAgICAgIHByaW50OiBsb2csCiAgICAgICAgcHJpbnRFcnI6IGxvZywKICAgICAgfSk7CiAgICAgIGlmICh0eXBlb2YgY29yZS5zZXRMb2dnZXIgPT09ICdmdW5jdGlvbicpIHsKICAgICAgICBjb3JlLnNldExvZ2dlcigoZCkgPT4gcG9zdCh7IHR5cGU6ICdsb2cnLCBtOiBTdHJpbmcoKGQgJiYgZC5tZXNzYWdlKSB8fCBkKSB9KSk7CiAgICAgIH0KICAgICAgaWYgKHR5cGVvZiBjb3JlLnNldFRpbWVvdXQgPT09ICdmdW5jdGlvbicpIGNvcmUuc2V0VGltZW91dCgtMSk7CiAgICAgIHBvc3QoeyB0eXBlOiAncmVhZHknIH0pOwogICAgICBwb3N0KHsgdHlwZTogJ29rJywgaWQgfSk7CiAgICAgIHJldHVybjsKICAgIH0KICAgIGlmICghY29yZSkgdGhyb3cgbmV3IEVycm9yKCdlbmdpbmUgbm90IHJlYWR5Jyk7CiAgICBpZiAoZC50eXBlID09PSAnd3JpdGUnKSB7CiAgICAgIGNvcmUuRlMud3JpdGVGaWxlKGQubmFtZSwgbmV3IFVpbnQ4QXJyYXkoZC5kYXRhKSk7CiAgICAgIHBvc3QoeyB0eXBlOiAnb2snLCBpZCB9KTsKICAgIH0gZWxzZSBpZiAoZC50eXBlID09PSAncmVhZCcpIHsKICAgICAgY29uc3QgdTggPSBjb3JlLkZTLnJlYWRGaWxlKGQubmFtZSk7CiAgICAgIGNvbnN0IGNvcHkgPSB1OC5zbGljZSgpOwogICAgICBwb3N0KHsgdHlwZTogJ2RhdGEnLCBpZCwgZGF0YTogY29weS5idWZmZXIgfSwgW2NvcHkuYnVmZmVyXSk7CiAgICB9IGVsc2UgaWYgKGQudHlwZSA9PT0gJ3VubGluaycpIHsKICAgICAgdHJ5IHsgY29yZS5GUy51bmxpbmsoZC5uYW1lKTsgfSBjYXRjaCAoZXJyKSB7IC8qIG5vdCB0aGVyZSAqLyB9CiAgICAgIHBvc3QoeyB0eXBlOiAnb2snLCBpZCB9KTsKICAgIH0gZWxzZSBpZiAoZC50eXBlID09PSAnZXhlYycpIHsKICAgICAgcG9zdCh7IHR5cGU6ICdzdGFydCcsIGlkIH0pOwogICAgICBjb3JlLmV4ZWMuYXBwbHkoY29yZSwgZC5hcmdzKTsKICAgICAgY29uc3QgcmV0ID0gdHlwZW9mIGNvcmUucmV0ID09PSAnbnVtYmVyJyA/IGNvcmUucmV0IDogMDsKICAgICAgaWYgKHR5cGVvZiBjb3JlLnJlc2V0ID09PSAnZnVuY3Rpb24nKSBjb3JlLnJlc2V0KCk7CiAgICAgIHBvc3QoeyB0eXBlOiAnZG9uZScsIGlkLCBjb2RlOiByZXQgfSk7CiAgICB9IGVsc2UgewogICAgICB0aHJvdyBuZXcgRXJyb3IoJ3Vua25vd24gbWVzc2FnZSAnICsgZC50eXBlKTsKICAgIH0KICB9IGNhdGNoIChlcnIpIHsKICAgIHBvc3QoeyB0eXBlOiAnZXJyJywgaWQsIG1lc3NhZ2U6IFN0cmluZygoZXJyICYmIGVyci5tZXNzYWdlKSB8fCBlcnIpIH0pOwogIH0KfTsK");
 </script>
@@ -815,7 +779,6 @@ const CORE_WASM = `${CDN}/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm`;
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models';
 const MODELS = ['gemini-4-hydrogen', 'gemini-2.5-flash', 'gemini-3.8-flash'];
 let MODEL_OK = null;
-
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -825,7 +788,6 @@ t = Math.max(0, t || 0);
 const m = Math.floor(t / 60), s = t - m * 60;
 return `${String(m).padStart(2, '0')}:${s.toFixed(1).padStart(4, '0')}`;
 };
-
 const STYLES = [
 { id: 'box', name: 'بوكس', size: 5.8, color: '#ffffff', bg: '#080a0e', alpha: 62, pos: 'bottom', stroke: 0 },
 { id: 'clean', name: 'نضيف', size: 5.6, color: '#ffffff', bg: '#000000', alpha: 0, pos: 'bottom', stroke: 0.9 },
@@ -833,13 +795,11 @@ const STYLES = [
 { id: 'big', name: 'كبير', size: 7.4, color: '#ffffff', bg: '#000000', alpha: 28, pos: 'middle', stroke: 0 },
 { id: 'top', name: 'فوق', size: 5.2, color: '#ffffff', bg: '#080a0e', alpha: 55, pos: 'top', stroke: 0 },
 ];
-
 const S = {
 key: '', media: null, clips: [], caps: [], sel: null,
 styleId: 'box', style: { ...STYLES[0] }, pxPerSec: 42, t: 0, playing: false,
 engine: null, brollFiles: new Map(), ready: false, sources: [],
 };
-
 /* ---------------- engine ---------------- */
 class Engine {
 constructor() {
@@ -897,7 +857,6 @@ fail: (t) => { li.className = 'err'; if (t) li.querySelector('.t').textContent +
 }
 const bar = (p) => { $('#bar').style.width = clamp(p, 0, 100) + '%'; };
 const status = (t) => { $('#status').textContent = t; };
-
 /* ---------------- probe / silence ---------------- */
 async function probe(name) {
 const eng = await engine();
@@ -931,7 +890,6 @@ if (b && cur != null) { const e = Math.min(total, parseFloat(b[1])); if (e - cur
 if (cur != null && total - cur >= 0.4) out.push({ start: cur, end: total });
 return out;
 }
-
 /* ---------------- Gemini ---------------- */
 function apiKey() {
 if (S.key) return S.key;
@@ -1017,7 +975,6 @@ const TRANSCRIBE_PROMPT = `أنت محرر فيديو محترف بيفرّغ ا
 - اكتب الكلام زي ما اتقال باللهجة اللي اتقال بيها، من غير تصحيح ولا إضافة.
 - لو فيه صمت أو موسيقى أو كلام مش مفهوم، متكتبوش ومتعملش مقطع.
 - الأرقام الزمنية لازم تكون دقيقة ومتزايدة.`;
-
 const SCHEMA_SEGMENTS = {
 type: 'OBJECT',
 properties: {
@@ -1032,7 +989,6 @@ required: ['start', 'end', 'text'],
 },
 required: ['segments'],
 };
-
 async function transcribeAudio(pcm, onProgress) {
 const SR = 16000, CHUNK = 55;
 const total = pcm.length / SR;
@@ -1059,7 +1015,6 @@ if (onProgress) onProgress(Math.min(100, (t1 / total) * 100));
 }
 return out.filter((s) => s.text && s.end > s.start);
 }
-
 const PLAN_PROMPT = `أنت محرر فيديو محترف بيشتغل على ريلز عربي. عندك تفريغ كلام الفيديو ومعلومات الصمت.
 طلّع خطة تحرير JSON فيها:
 1) cuts: الفترات اللي لازم تتشال من الفيديو (بداية ونهاية بالثواني وسبب قصير). شيل: الصمت الطويل، التكرار، البدايات الغلط، الكلمات الحشو (يعني/امم/اه)، والأجزاء اللي ملهاش معنى. سيب نفس طبيعي ومتكسرش جملة في نصها.
@@ -1082,7 +1037,6 @@ generationConfig: { temperature: 0.2, responseMimeType: 'application/json', resp
 const txt = await geminiAuto(body);
 return JSON.parse(txt);
 }
-
 /* ---------------- Coverr b-roll ---------------- */
 async function coverrSearch(q, vertical) {
 const url = `https://coverr.co/api/videos?query=${encodeURIComponent(q)}&page=1`;
@@ -1106,7 +1060,6 @@ dur,
 url: `https://cdn.coverr.co/videos/${h.base_filename}/1080p.mp4`,
 }));
 }
-
 /* ---------------- timeline model ---------------- */
 function timed() {
 let t = 0;
@@ -1127,7 +1080,6 @@ const pool = vis.length ? vis : hits;
 pool.sort((a, b) => (typeof trackNum === 'function' ? trackNum(b) - trackNum(a) : 0));
 return pool[0];
 }
-
 function tlEnd() {
 const d = Math.max(1, totalDur());
 return d + Math.max(6, d * 0.4);
@@ -1214,7 +1166,6 @@ S.playing = false; $('#btn-play').textContent = '▶';
 if (raf) cancelAnimationFrame(raf);
 $('#v-src').pause(); $('#v-broll').pause();
 }
-
 /* ---------------- props ---------------- */
 function renderProps() {
 const box = $('#props');
@@ -1259,7 +1210,6 @@ $('#st-bg').value = st.bg; $('#st-alpha').value = st.alpha; $('#st-pos').value =
 $$('.st').forEach((n) => n.classList.toggle('active', n.dataset.id === S.styleId));
 previewStyle();
 }
-
 /* ---------------- caption png ---------------- */
 async function captionPNG(text, W, H, style) {
 await document.fonts.load('900 60px Cairo');
@@ -1319,7 +1269,6 @@ ctx.drawImage(img, (cv.width - img.width * sc) / 2, (cv.height - img.height * sc
 };
 img.src = URL.createObjectURL(blob);
 }
-
 /* ---------------- import + analyse ---------------- */
 function mediaDur(url) {
 return new Promise((res) => {
@@ -1400,13 +1349,11 @@ const f32 = new Float32Array(pcm.buffer, pcm.byteOffset, Math.floor(pcm.byteLeng
 S.silences = parseSilences(logs, S.media.duration);
 s1.set(`بستخرج الصوت وبحلل الصمت — ${S.silences.length} فترة صمت`); s1.done();
 bar(15);
-
 const s2 = step('بفرّغ الكلام بموديل جوجل'); s2.active();
 const segs = await transcribeAudio(f32, (p) => { bar(15 + p * 0.6); s2.set(`بفرّغ الكلام بموديل جوجل — ${Math.round(p)}%`); });
 S.caps = segs.map((s) => ({ id: uid(), t0: clamp(s.start, 0, S.media.duration), t1: clamp(s.end, 0, S.media.duration), text: s.text }));
 s2.set(`بفرّغ الكلام — ${S.caps.length} مقطع`); s2.done();
 bar(80);
-
 const s3 = step('بحط الكابشنز على التايملاين'); s3.active();
 S.sel = null; renderProps(); paintTimeline(); s3.done();
 bar(100);
@@ -1418,7 +1365,6 @@ const s = step('حصلت مشكلة'); s.fail(err.message || String(err));
 status('وقف عند: ' + (err.message || err));
 }
 }
-
 /* ---------------- smart cut ---------------- */
 async function smartCut() {
 const box = $('#cut-results');
@@ -1465,7 +1411,6 @@ S.caps = S.caps.map((c) => ({ ...c, t0: mapper(c.t0), t1: mapper(c.t1) })).filte
 paintTimeline(); renderProps();
 status('اتطبق القطع الذكي');
 }
-
 /* ---------------- auto b-roll ---------------- */
 async function autoBroll() {
 const box = $('#broll-results');
@@ -1525,7 +1470,6 @@ rep.push(br);
 if (B.end - B.start > 0.25) rep.push(B);
 S.clips.splice(idx, 1, ...rep);
 }
-
 /* ---------------- export ---------------- */
 async function exportVideo() {
 const eng = await engine();
@@ -1570,7 +1514,6 @@ capNames.push(nm);
 capStates.push({ t, kf, maxS, width: out.width, height: out.height });
 }
 s1.done(); bar(25);
-
 const s2 = step('بركّب الفيديو'); s2.active();
 const srcIdx = new Map();
 const metas = [];
@@ -1834,7 +1777,6 @@ if (mixCode !== 0) throw new Error('خلط الصوت فشل (كود ' + mixCode
 } finally { await eng.unlink(pictureOutput); }
 }
 s2.done(); bar(98);
-
 const s3 = step('بنزّل النسخة النهائية'); s3.active();
 const out = await eng.read('out.mp4');
 const blob = new Blob([out], { type: 'video/mp4' });
@@ -1859,7 +1801,6 @@ btn.disabled = false;
 function imgH(blob) {
 return new Promise((res) => { const i = new Image(); i.onload = () => res(i.naturalHeight); i.onerror = () => res(120); i.src = URL.createObjectURL(blob); });
 }
-
 /* ---------------- wiring ---------------- */
 $('#file').onchange = (e) => importFiles(e.target.files);
 $('#btn-import').onclick = () => $('#file').click();
@@ -1878,7 +1819,6 @@ t.classList.add('active');
 if (t.dataset.tab === 'style') previewStyle();
 }));
 $('#ruler').onclick = (e) => { const r = $('#ruler').getBoundingClientRect(); seek((e.clientX - r.left) / S.pxPerSec); };
-
 /* drag from bin onto a track at the dropped time */
 ['#tl-body'].forEach((q) => {
 const el = $(q);
@@ -1906,7 +1846,6 @@ paintTimeline(); renderProps();
 status('نزلت ' + s.name + ' على ' + trkName(track) + ' عند ' + at.toFixed(1) + ' ثانية');
 });
 });
-
 let drag = null;
 $('#tl-body').addEventListener('pointerdown', (e) => {
 const el = e.target.closest('.clip, .cap');
@@ -1946,7 +1885,6 @@ it.kind = it.track === 'v1' ? 'src' : 'broll';
 paintTimeline();
 });
 window.addEventListener('pointerup', () => { if (drag) { drag = null; window.__snapAt = null; renderProps(); paintTimeline(); } });
-
 $('#btn-key').onclick = () => { $('#key-input').value = apiKey(); $('#modal').classList.remove('hidden'); };
 $('#key-cancel').onclick = () => $('#modal').classList.add('hidden');
 $('#key-save').onclick = () => {
@@ -1970,10 +1908,8 @@ $('#st-pos').onchange = (e) => { S.style.pos = e.target.value; previewStyle(); }
 applyStyle();
 paintTimeline();
 status(apiKey() ? 'جاهز · المفتاح موجود' : 'جاهز · ضيف مفتاح Google الأول');
-
 /* ================= v3: NLE shell (tools, bin, inspector, keys, mobile) ================= */
 const V3 = { tool: 'select', lock: { video: false, caps: false } };
-
 function setTool(t) {
 V3.tool = t;
 $('#tool-select').classList.toggle('active', t === 'select');
@@ -1983,19 +1919,16 @@ status(t === 'razor' ? 'أداة القص — دوس على أي مقطع عشا
 }
 $('#tool-select').onclick = () => setTool('select');
 $('#tool-razor').onclick = () => setTool('razor');
-
 function delSel() {
 if (!S.sel) return;
 S.caps = S.caps.filter((c) => c.id !== S.sel);
 S.clips = S.clips.filter((c) => c.id !== S.sel);
 S.sel = null; renderProps(); paintTimeline();
 }
-
 function fmtV3(t) {
 const m = Math.floor(t / 60), s = t - m * 60;
 return String(m).padStart(2, '0') + ':' + s.toFixed(1).padStart(4, '0');
 }
-
 function paintBin() {
 const box = $('#bin-list');
 if (!box) return;
@@ -2028,7 +1961,6 @@ if (first) { S.sel = first.id; renderProps(); paintTimeline(); }
 };
 });
 }
-
 function paintInspector() {
 const box = $('#insp');
 if (!box) return;
@@ -2063,13 +1995,11 @@ box.innerHTML = '<h4>' + (clip.kind === 'broll' ? 'مشهد B-roll' : 'مقطع 
 '<div class="irow"><span>الاسم</span><span>' + String(clip.label || '').slice(0, 22) + '</span></div>' +
 '<p class="hint">اسحب حدود المقطع في التايملاين عشان تقصه، أو استخدم أداة القص ✂.</p>';
 }
-
 const _paintTL = paintTimeline;
 paintTimeline = function () {
 _paintTL.apply(null, arguments);
 try { paintBin(); paintInspector(); } catch (e) {}
 };
-
 /* locks + razor (capture phase so the built-in drag handler never sees a locked track) */
 window.addEventListener('pointerdown', (e) => {
 const el = e.target.closest && e.target.closest('.clip, .cap');
@@ -2099,7 +2029,6 @@ status('اتقسم عند ' + fmtV3(t));
 e.stopPropagation(); e.preventDefault();
 }
 }, true);
-
 document.querySelectorAll('.lk').forEach((b) => {
 b.onclick = () => {
 const k = b.dataset.lock;
@@ -2109,7 +2038,6 @@ b.classList.toggle('on', V3.lock[k]);
 status((k === 'video' ? 'مسار الفيديو' : 'مسار الكابشن') + (V3.lock[k] ? ' مقفول' : ' مفتوح'));
 };
 });
-
 window.addEventListener('keydown', (e) => {
 const tag = (e.target && e.target.tagName) || '';
 if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
@@ -2123,7 +2051,6 @@ else if (k === '-' || k === '_') { S.pxPerSec = Math.max(10, S.pxPerSec / 1.25);
 else if (k === 'v' || k === 'V') setTool('select');
 else if (k === 'c' || k === 'C') setTool('razor');
 });
-
 document.querySelectorAll('.mob-nav button').forEach((b) => {
 b.onclick = () => {
 document.body.dataset.mob = b.dataset.mob;
@@ -2131,9 +2058,7 @@ document.querySelectorAll('.mob-nav button').forEach((x) => x.classList.toggle('
 if (b.dataset.mob === 'timeline') setTimeout(paintTimeline, 30);
 };
 });
-
 paintBin(); paintInspector();
-
 /* ================= v3.1: b-roll track, audio lane, undo, snap, split, status bar ================= */
 const _paintTL2 = paintTimeline;
 paintTimeline = function () {
@@ -2150,7 +2075,6 @@ const au = $('#track-audio');
 if (au) au.style.width = ($('#track-video') || au).style.width || '';
 paintStatusBar();
 };
-
 const HIST = { undo: [], redo: [] };
 function snapNow() {
 HIST.undo.push(JSON.stringify({ clips: S.clips, caps: S.caps }));
@@ -2172,7 +2096,6 @@ if (!HIST.redo.length) { status('مفيش حاجة نعيدها'); return; }
 HIST.undo.push(JSON.stringify({ clips: S.clips, caps: S.caps }));
 applyState(HIST.redo.pop()); status('إعادة');
 }
-
 const V31 = { snap: true };
 function splitAt(t) {
 const hit = timed().find((x) => t > x.tl0 + 0.15 && t < x.tl1 - 0.15);
@@ -2188,7 +2111,6 @@ S.clips.splice(S.clips.indexOf(c) + 1, 0, nb);
 S.sel = nb.id; renderProps(); paintTimeline();
 status('اتقسم عند ' + fmtV3(t));
 }
-
 function nearestEdge(t) {
 const edges = [0];
 S.clips.forEach((c) => { edges.push(c.start, c.end); });
@@ -2197,7 +2119,6 @@ let best = t, d = 0.35;
 edges.forEach((e) => { const diff = Math.abs(e - t); if (diff < d) { d = diff; best = e; } });
 return best;
 }
-
 function paintStatusBar() {
 const tr = $('#sb-track'), sel = $('#sb-sel'), tc = $('#sb-tc'), z = $('#sb-zoom'), sn = $('#sb-snap');
 if (tc) tc.textContent = fmtV3(S.t || 0);
@@ -2210,7 +2131,6 @@ if (cap) { sel.textContent = 'كابشن: ' + String(cap.text || '').slice(0, 28
 else if (clip) { sel.textContent = (clip.kind === 'broll' ? 'B-roll: ' : 'مقطع: ') + String(clip.label || '').slice(0, 24); tr.textContent = 'المسار: ' + trkName(clip.track); }
 else { sel.textContent = 'مفيش اختيار'; tr.textContent = 'المسار: —'; }
 }
-
 $('#btn-undo').onclick = doUndo;
 $('#btn-redo').onclick = doRedo;
 $('#btn-split').onclick = () => splitAt(V31.snap ? nearestEdge(S.t) : S.t);
@@ -2220,12 +2140,10 @@ $('#btn-snap').classList.toggle('active', V31.snap);
 paintStatusBar();
 status(V31.snap ? 'السناب شغال' : 'السناب مقفول');
 };
-
 /* snapshot before any drag so undo covers trims and moves */
 window.addEventListener('pointerdown', (e) => {
 if (e.target.closest && e.target.closest('.clip, .cap')) snapNow();
 }, true);
-
 /* undo/redo + split keys */
 window.addEventListener('keydown', (e) => {
 const tag = (e.target && e.target.tagName) || '';
@@ -2236,11 +2154,9 @@ if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); doRedo(); retur
 if (k === 's') { e.preventDefault(); splitAt(V31.snap ? nearestEdge(S.t) : S.t); }
 if (k === 'n') { $('#btn-snap').click(); }
 });
-
 /* keep the status bar timecode live while playing */
 setInterval(paintStatusBar, 250);
 paintStatusBar();
-
 /* discoverability: one obvious button for the automatic edit */
 $('#btn-auto').onclick = () => {
 const t = document.querySelector('.tab[data-tab="agent"]');
@@ -2251,10 +2167,8 @@ document.querySelectorAll('.mob-nav button').forEach((x) => x.classList.toggle('
 }
 status('من هنا: حلّل الفيديو، بعدها مشاهد B-roll، بعدها قطع ذكي');
 };
-
 /* ================= v3.2: decode probe, H.264 transcode, canvas preview ================= */
 const V32 = { file: null, ok: true, busy: false };
-
 (function mountPreviewCanvas() {
 const c = $('#canvas');
 if (!c || $('#pv')) return;
@@ -2302,7 +2216,6 @@ ctx.fillText('غالبًا HEVC / H.265 — اضغط «حوّله لـ H.264»',
 }
 requestAnimationFrame(frame);
 })();
-
 function decodeStatus(ok, name) {
 V32.ok = ok;
 const b = $('#btn-transcode');
@@ -2310,7 +2223,6 @@ if (b) b.classList.toggle('hidden', ok);
 if (ok) return;
 status('الفيديو ده مش بيتقرأ في المتصفح (' + (name || 'HEVC') + ') — حوّله لـ H.264 بضغطة');
 }
-
 function probeDecode(file) {
 return new Promise((resolve) => {
 const v = document.createElement('video');
@@ -2323,7 +2235,6 @@ setTimeout(() => finish(v.videoWidth > 0 && v.readyState >= 2), 5000);
 v.src = URL.createObjectURL(file);
 });
 }
-
 const _importFiles = importFiles;
 importFiles = async function (files) {
 await _importFiles(files);
@@ -2335,7 +2246,6 @@ const playable = ok || (S.sources || []).some((s) => s.dur > 0.2);
 if (!playable) decodeStatus(false, /\.mov$/i.test(f.name) ? 'HEVC في .mov' : 'HEVC');
 else status('جاهز · الفيديو بيتقرأ تمام');
 };
-
 async function transcodeAndReimport() {
 if (!V32.file || V32.busy) return;
 V32.busy = true;
@@ -2362,7 +2272,6 @@ V32.busy = false;
 if (btn) { btn.disabled = false; btn.textContent = 'حوّله لـ H.264'; }
 }
 }
-
 (function mountTranscodeButton() {
 const t = document.querySelector('.monitor .transport');
 if (!t || $('#btn-transcode')) return;
@@ -2374,11 +2283,8 @@ b.textContent = 'حوّله لـ H.264';
 b.onclick = transcodeAndReimport;
 t.insertBefore(b, t.querySelector('.spacer'));
 })();
-
-
 /* ================= v3.3: manual transforms on the monitor, captions by hand ================= */
 const V33 = { ctx: null, drag: null, handles: [] };
-
 function tfOf(item) {
 if (!item.tf) {
 item.tf = (item.t0 !== undefined)
@@ -2441,7 +2347,6 @@ return { box, t, cx, cy, x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy 
 function activeCapAt(t) {
 return S.caps.filter((k) => t >= k.t0 - 0.02 && t <= k.t1 + 0.02);
 }
-
 V33.draw = function (ctx, cv) {
 V33.ctx = ctx;
 if (!S.media) return;
@@ -2495,7 +2400,6 @@ ctx.restore();
 });
 V33.drawSelection(ctx, cv, box);
 };
-
 V33.drawSelection = function (ctx, cv, box) {
 const cap = S.caps.find((k) => k.id === S.sel);
 const clip = S.clips.find((k) => k.id === S.sel);
@@ -2523,7 +2427,6 @@ V33.handles.push({ x, y, r: hs });
 });
 ctx.restore();
 };
-
 /* pointer interaction on the monitor */
 (function wireMonitor() {
 const c = $('#canvas');
@@ -2601,7 +2504,6 @@ window.addEventListener('pointerup', () => {
 if (V33.drag) { V33.drag = null; renderProps(); status('اتظبط الحجم والمكان — التغيير محفوظ في المشروع'); }
 });
 })();
-
 /* inspector transform block */
 V33.syncFields = function () {
 const cap = S.caps.find((k) => k.id === S.sel);
@@ -2666,12 +2568,10 @@ status('رجع مكانه الأصلي');
 const sel = document.getElementById('tf-align');
 if (sel) sel.value = t.align || '';
 };
-
 const _paintInspectorV33 = paintInspector;
 paintInspector = function () { _paintInspectorV33.apply(null, arguments); try { V33.mount(); } catch (e) { console.warn(e); } };
 const _renderPropsV33 = renderProps;
 renderProps = function () { _renderPropsV33.apply(null, arguments); try { V33.mount(); } catch (e) { console.warn(e); } };
-
 /* manual caption: the pure-editor path, no key needed */
 function addCaptionAtPlayhead() {
 if (!S.media) { status('استورد فيديو الأول'); return; }
@@ -2682,7 +2582,6 @@ S.sel = cap.id;
 paintTimeline(); renderProps();
 status('اتضاف كابشن عند ' + fmtV3(t0) + ' — اكتب نصه من الخصائص واسحبه على المونيتور');
 }
-
 /* export helpers: caption rendered tight around its text, positioned by its transform */
 async function capPngTight(cap, widthInEm = 9) {
 await document.fonts.load('900 100px Cairo');
@@ -2718,10 +2617,7 @@ ctx.fillText(ln, tx, y);
 });
 return { canvas: c, fs, st };
 }
-
 if ($('#btn-addcap')) $('#btn-addcap').onclick = addCaptionAtPlayhead;
-
-
 /* shortcuts become a collapsible strip so the properties panel has room */
 (function collapseKeys() {
 const keys = document.querySelector('.keys');
@@ -2737,11 +2633,8 @@ det.appendChild(sum);
 det.appendChild(keys);
 if (prev && prev.classList && prev.classList.contains('pane-h')) prev.remove();
 })();
-
-
 /* ================= v3.4: interchange export (FCP7 XML / FCPXML / EDL) ================= */
 const V34 = { fps: 30 };
-
 function v34fps() {
 const f = (S.media && S.media.fps) || 30;
 return Math.max(12, Math.min(60, Math.round(f)));
@@ -2846,7 +2739,6 @@ return ['<?xml version="1.0" encoding="UTF-8"?>', '<!DOCTYPE xmeml>', '<xmeml ve
 '<media><video>', `<format><samplecharacteristics>${rate()}<width>${W}</width><height>${H}</height><pixelaspectratio>square</pixelaspectratio><fielddominance>none</fielddominance></samplecharacteristics></format>`,
 ...V.map(encodeLane), '</video><audio>', ...A.map(encodeLane), '</audio></media>', ...markers, '</sequence>', '</xmeml>'].join('\n');
 }
-
 async function probeInterchangeSources() {
 const eng = await engine();
 for (const src of S.sources || []) {
@@ -2856,7 +2748,6 @@ try { await eng.write(name, await src.file.arrayBuffer()); const meta = await pr
 finally { await eng.unlink(name); }
 }
 }
-
 function buildFCPXML() {
 const fps = v34fps();
 const W = (S.media && S.media.W) || 1080, H = (S.media && S.media.H) || 1920;
@@ -2922,7 +2813,6 @@ out.push('  </library>');
 out.push('</fcpxml>');
 return out.filter(Boolean).join('\n');
 }
-
 function buildEDL() {
 const fps = v34fps();
 const tc = (frames) => {
@@ -2942,7 +2832,6 @@ lines.push('');
 S.caps.forEach((c, i) => lines.push(`* CAPTION ${i + 1} ${tc(fToFrames(c.t0))} - ${tc(fToFrames(c.t1))}: ${c.text}`));
 return lines.join('\n');
 }
-
 function downloadText(name, text, mime) {
 const blob = new Blob([text], { type: mime || 'application/xml' });
 const a = document.createElement('a');
@@ -2952,7 +2841,6 @@ document.body.appendChild(a);
 a.click();
 setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
-
 function mountInterchange() {
 const panel = $('#panel-edit');
 if (!panel || document.getElementById('ic-block')) return;
@@ -2992,8 +2880,6 @@ status('التصدير للمونتاج فشل: ' + (e.message || e));
 }
 setTimeout(mountInterchange, 600);
 window.__V34 = { buildXMEML, buildFCPXML, buildEDL };
-
-
 /* ================= Stage A: resizable panels that remember their size ================= */
 (function shellResize() {
 const root = document.documentElement;
@@ -3054,7 +2940,6 @@ document.querySelectorAll('.split').forEach((s) => s.classList.remove('on'));
 });
 window.__shell = { get: () => ({ ...saved }) };
 })();
-
 /* ================= v36: unlimited video/audio tracks + track headers ================= */
 /* Track model: S.tracks = [{id, kind:'video'|'audio'|'cap', name, locked, muted, solo, target}] */
 (function initTracks() {
@@ -3073,7 +2958,6 @@ mk('c1', 'cap', 'C1'),
 (S.clips || []).forEach((c) => { if (!c.track) c.track = c.kind === 'broll' ? 'v2' : 'v1'; });
 (S.caps || []).forEach((c) => { if (!c.track) c.track = 'c1'; });
 })();
-
 function trkById(id) { return (S.tracks || []).find((t) => t.id === id) || null; }
 function trkVideos() { return S.tracks.filter((t) => t.kind === 'video'); }
 function trkAudios() { return S.tracks.filter((t) => t.kind === 'audio'); }
@@ -3110,7 +2994,6 @@ function trkCapsVisible() {
 const t = trkCaps()[0];
 return t ? !t.muted : true;
 }
-
 /* ---- DOM: headers + lanes ---- */
 function trkRender() {
 const heads = document.querySelector('.tl-heads');
@@ -3143,7 +3026,6 @@ body._trkScroll = true;
 body.addEventListener('scroll', () => { heads.scrollTop = body.scrollTop; });
 }
 }
-
 /* header clicks */
 document.addEventListener('click', (e) => {
 const b = e.target.closest ? e.target.closest('.trk-h button') : null;
@@ -3170,7 +3052,6 @@ renderProps();
 trkRender(); paintTimeline();
 status('المسارات: ' + trkVideos().map((x) => x.name).join(' ') + ' · ' + trkAudios().map((x) => x.name).join(' '));
 });
-
 /* add-track buttons in the timeline header */
 (function addButtons() {
 const bar = document.querySelector('.tl-head');
@@ -3190,7 +3071,6 @@ S.tracks.push({ id: 'a' + n + '_' + Date.now().toString(36), kind: 'audio', name
 trkRender(); paintTimeline(); status('اتضاف مسار A' + n);
 };
 })();
-
 /* ---- painting: distribute clips to their tracks, draw linked audio bars ---- */
 const _paintTL4 = paintTimeline;
 paintTimeline = function () {
@@ -3233,7 +3113,6 @@ lane.appendChild(ad);
 const vw = ($('#track-video') || {}).style ? $('#track-video').style.width : '';
 if (vw) body.querySelectorAll('.track').forEach((t) => (t.style.width = vw));
 };
-
 /* ---- lock: block dragging clips on a locked track ---- */
 $('#tl-body').addEventListener('pointerdown', (e) => {
 const el = e.target.closest ? e.target.closest('.clip,.cap') : null;
@@ -3247,14 +3126,11 @@ e.stopImmediatePropagation(); e.preventDefault();
 status('المسار ' + t.name + ' مقفول — افتحه الأول');
 }
 }, true);
-
 trkRender();
 paintTimeline();
-
 /* ================= v37: Premiere-style shell (tabs, scopes, mixers, meters) ================= */
 (function shellV37() {
 const $1 = (q) => document.querySelector(q);
-
 /* ---- panel tab strips ---- */
 function wireTabs(stripSel, attr, onPick) {
 const strip = $1(stripSel);
@@ -3290,7 +3166,6 @@ const hint = $1('#bin-list');
 if (hint) hint.style.opacity = k === 'proj' ? '1' : '.45';
 status(k === 'proj' ? 'المشروع' : 'مستعرض الوسائط (قريباً)');
 });
-
 /* ---- Lumetri-style luma histogram from the live frame ---- */
 const scopeCv = $1('#scope-canvas');
 function drawScope() {
@@ -3338,7 +3213,6 @@ g.fillRect(i * bw, H - h, Math.max(1, bw - 0.5), h);
 }
 if (info) info.textContent = 'avg ' + Math.round(sum / Math.max(1, n));
 }
-
 /* ---- audio mixers: track gain and clip gain, both applied at export ---- */
 function dbLabel(v) { return (v > 0 ? '+' : '') + v.toFixed(1) + ' dB'; }
 function sliderRow(name, value, onInput) {
@@ -3382,7 +3256,6 @@ const db = (c.gain || 0) + (t.gain || 0);
 return Math.pow(10, db / 20).toFixed(3);
 }
 window.__clipVol = clipVol;
-
 /* ---- text panel: caption list ---- */
 function buildTextList() {
 const box = $1('#text-list');
@@ -3399,7 +3272,6 @@ r.onclick = () => { S.sel = c.id; seek(c.t0); paintTimeline(); renderProps(); };
 box.appendChild(r);
 });
 }
-
 /* ---- audio meter: real peak from the playing element when it has sound ---- */
 const meterCv = $1('#meter');
 function drawMeter(level) {
@@ -3422,7 +3294,6 @@ setInterval(() => {
 const pk = (window.__audioPeak && window.__audioPeak()) || 0;
 drawMeter(Math.min(1, pk * 2.2));
 }, 100);
-
 /* ---- monitor readouts ---- */
 function tcFrom(sec) {
 const fps = (S.media && S.media.fps) || 25;
@@ -3460,17 +3331,13 @@ updateMon();
 });
 window.addEventListener('pointerup', () => { jd = null; });
 }
-
 setInterval(() => { updateMon(); drawScope(); }, 500);
 setTimeout(() => { updateBinCount(); buildTrackMixer(); drawScope(); updateMon(); }, 400);
 updateMon();
 })();
-
-
 /* ================= v38: timeline that behaves, and no dead buttons ================= */
 (function timelineV38() {
 const $1 = (q) => document.querySelector(q);
-
 /* ---- remove every control that has nothing behind it ---- */
 document.querySelectorAll('.toolstrip .tool[disabled]').forEach((b) => b.remove());
 document.querySelectorAll('.menubar .mb, .wsbar .ws-tab, .wsbar .ws-btn, .menubar .mb-ic').forEach((b) => {
@@ -3488,7 +3355,6 @@ document.querySelectorAll('#bin-tabs .ptab').forEach((b) => { if (b.dataset.bin 
 /* the workspace search now filters the project list */
 const ws = $1('#ws-search'), bs = $1('#bin-search');
 if (ws && bs) ws.oninput = () => { bs.value = ws.value; bs.dispatchEvent(new Event('input')); };
-
 /* ---- playhead: full-height line with a draggable head in the ruler ---- */
 const body = $1('#tl-body');
 const ph = $1('#playhead');
@@ -3526,7 +3392,6 @@ const f = (n) => (n < 10 ? '0' : '') + n.toFixed(1);
 tc.textContent = f(S.t || 0) + ' / ' + f(totalDur());
 }
 }
-
 /* ---- zoom keeps the playhead in view ---- */
 const zoom = (f) => {
 const before = S.pxPerSec;
@@ -3545,13 +3410,10 @@ if (zout) zout.onclick = () => zoom(1 / 1.4);
 body.addEventListener('wheel', (e) => {
 if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); }
 }, { passive: false });
-
 updateClock();
 paintTimeline();
 })();
-
 /* ================= v39: preview audio, track compositing, markers, snapping ================= */
-
 /* ---------- track helpers ---------- */
 function trackNum(c) {
 const t = (S.tracks || []).find((x) => x.id === c.track);
@@ -3588,7 +3450,6 @@ pos: p.a,
 });
 return out.sort((x, y) => x.tl0 - y.tl0);
 }
-
 /* ---------- snapping ---------- */
 function snapTargets(exceptId) {
 const out = [0];
@@ -3627,7 +3488,6 @@ if (d < bd) { bd = d; best = t; }
 });
 return best;
 }
-
 /* ---------- markers ---------- */
 S.markers = S.markers || [];
 (function markerUI() {
@@ -3685,7 +3545,6 @@ if (window.__snapAt == null) { if (ln) ln.remove(); return; }
 if (!ln) { ln = document.createElement('div'); ln.className = 'snap-line'; body.appendChild(ln); }
 ln.style.left = window.__snapAt * S.pxPerSec + 'px';
 }
-
 /* ---------- preview audio ---------- */
 let AC = null, monGain = null, anNode = null, aNodes = null, monMuted = false, monVol = 1;
 function clipGainValue(c) {
@@ -3762,7 +3621,6 @@ return r;
 };
 setInterval(audioRefresh, 90);
 setInterval(() => { if (AC && AC.state === 'running' && S.playing) audioRefresh(); }, 250);
-
 /* monitor volume + mute in the transport bar */
 (function monitorControls() {
 const tr = document.querySelector('.transport');
@@ -3795,7 +3653,6 @@ monVol = parseFloat(vol.value) / 100;
 if (AC) audioRefresh();
 };
 })();
-
 /* ---------- seeking must always land on the right frame ---------- */
 const _seekV39 = seek;
 seek = function (t) {
@@ -3817,7 +3674,6 @@ el.addEventListener('loadeddata', apply, { once: true });
 }
 el.addEventListener('seeked', () => { if (V33 && V33.draw) { /* rAF loop repaints */ } }, { once: true });
 };
-
 /* ---------- keep markers and the snap line drawn on every repaint ---------- */
 const _paintV39 = paintTimeline;
 paintTimeline = function () {
@@ -3826,7 +3682,6 @@ drawMarkers();
 drawSnapLine();
 };
 paintTimeline();
-
 /* ---------- unlink / relink audio ---------- */
 (function linkUI() {
 const bar = document.querySelector('.tl-head');
@@ -3873,14 +3728,12 @@ renderProps(); paintTimeline();
 status('اتربط الصوت تاني بـ ' + trkName(target.track));
 };
 })();
-
 /* ================= v41: marquee select, group move/delete, long-press multi-select ================= */
 (function v41() {
 const $1 = (q) => document.querySelector(q);
 const body = $1('#tl-body');
 if (!body) return;
 S.multi = Array.isArray(S.multi) ? S.multi : [];
-
 function markMulti() {
 if (!S.multi || S.multi.length < 2) return;
 const set = new Set(S.multi);
@@ -3890,7 +3743,6 @@ n.classList.toggle('sel', set.has(n.dataset.id));
 }
 const origPaint = paintTimeline;
 paintTimeline = function () { origPaint.apply(null, arguments); markMulti(); };
-
 /* ---- press on a clip: single select, shift toggles, long press adds ---- */
 let lpTimer = null, lpMoved = false, lpId = null;
 body.addEventListener('pointerdown', (e) => {
@@ -3919,7 +3771,6 @@ if (!lpId) return;
 if (Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0) > 2) lpMoved = true;
 }, true);
 window.addEventListener('pointerup', () => { clearTimeout(lpTimer); lpId = null; }, true);
-
 /* ---- group move: siblings follow the dragged clip by the same delta ---- */
 window.addEventListener('pointermove', (e) => {
 if (typeof drag === 'undefined' || !drag || drag.isCap || drag.mode !== 'move') return;
@@ -3935,7 +3786,6 @@ const delta = drag.item.pos - drag.pos0;
 drag.__grp.forEach((g) => { g.c.pos = Math.max(0, g.pos0 + delta); });
 paintTimeline();
 });
-
 /* ---- delete every selected item ---- */
 delSel = function () {
 const ids = new Set(S.multi && S.multi.length ? S.multi : (S.sel ? [S.sel] : []));
@@ -3946,7 +3796,6 @@ S.sel = null; S.multi = [];
 renderProps(); paintTimeline();
 if (typeof status === 'function') status('اتمسح ' + ids.size + ' عنصر');
 };
-
 /* ---- marquee drag on empty timeline space ---- */
 let marq = null;
 body.addEventListener('pointerdown', (e) => {
@@ -3991,7 +3840,6 @@ paintTimeline();
 if (typeof status === 'function') status(n ? 'اتحدد ' + n + ' عنصر' : 'مفيش اختيار');
 });
 })();
-
 /* ================= v42: timeline runs past the last clip, auto-scroll, adaptive default widths ================= */
 (function v42() {
 const $1 = (q) => document.querySelector(q);
@@ -4005,7 +3853,6 @@ if (e.target.closest && e.target.closest('#tl-body,#ruler,#playhead,.tl-wrap')) 
 const release = () => { held = false; };
 window.addEventListener('pointerup', release, true);
 window.addEventListener('pointercancel', release, true);
-
 window.addEventListener('pointermove', (e) => {
 if (!held) return;
 const r = body.getBoundingClientRect();
@@ -4020,7 +3867,6 @@ const sc = body.scrollLeft - before;
 if (sc && typeof drag !== 'undefined' && drag) drag.x -= sc;
 }, true);
 }
-
 /* ---- default panel widths: narrow windows give the monitor and timeline the room ---- */
 const root = document.documentElement;
 let saved = {};
@@ -4039,7 +3885,6 @@ root.style.setProperty('--insp-w', iw + 'px');
 applyWidths();
 window.addEventListener('resize', applyWidths);
 })();
-
 /* ===== v42b: detached audio clips make their own sound, and the snap line is always drawn ===== */
 (function v42b() {
 const els = {};
@@ -4081,14 +3926,12 @@ if (!n.el.seeking && Math.abs(n.el.currentTime - want) > 0.08) n.el.currentTime 
 const _refresh = audioRefresh;
 audioRefresh = function () { _refresh.apply(null, arguments); detachedRefresh(); };
 setInterval(detachedRefresh, 120);
-
 const _paint = paintTimeline;
 paintTimeline = function () {
 _paint.apply(null, arguments);
 try { drawSnapLine(); } catch (e) {}
 };
 })();
-
 /* ===== v42c: playback never leaves a frozen element behind ===== */
 (function v42c() {
 const $1 = (q) => document.querySelector(q);
@@ -4115,7 +3958,6 @@ const el = elFor(c);
 if (el && el.paused) el.play().catch(() => {});
 }, 200);
 })();
-
 /* ===== v42d: expose audio state for verification and make sure the context runs ===== */
 (function v42d() {
 window.__acState = () => {
@@ -4130,7 +3972,6 @@ if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
 ['pointerdown', 'click', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, kick, { capture: true }));
 setInterval(() => { if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }, 500);
 })();
-
 /* ===== v42e: gain probe for verification ===== */
 (function v42e() {
 window.__gainProbe = () => {
@@ -4145,14 +3986,12 @@ return out;
 } catch (e) { return { err: String(e) }; }
 };
 })();
-
 /* ================= v43: transform keyframes ================= */
 (function v43() {
 const $1 = (q) => document.querySelector(q);
 const PROPS = ['s', 'x', 'y', 'rot', 'op', 'vol', 'pan'];
 const LABEL = { s: 'الحجم', x: 'X', y: 'Y', rot: 'الدوران', op: 'الشفافية', vol: 'الصوت', pan: 'التوزيع' };
 const EPS = 0.03;
-
 function list(it, p) { it.kf = it.kf || {}; return it.kf[p] || (it.kf[p] = []); }
 function sorted(it, p) { return list(it, p).slice().sort((a, b) => a.t - b.t); }
 function easeF(f) { return f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2; }
@@ -4183,7 +4022,6 @@ function animated(it) {
 if (!it || !it.kf) return false;
 return PROPS.some((p) => (it.kf[p] || []).length > 1);
 }
-
 /* resolve every animated item's transform for the current playhead */
 function applyKFs() {
 (S.clips || []).forEach((c) => {
@@ -4301,7 +4139,6 @@ if (v != null) out[p] = v;
 if (it.kf && (it.kf.x || it.kf.y)) { const q = posAt(it, lt); if (q.x != null) out.x = q.x; if (q.y != null) out.y = q.y; }
 return out;
 };
-
 /* ---- spatial position: bezier handles between position stops ---- */
 function posStops(it) {
 const X = sorted(it, 'x');
@@ -4344,7 +4181,6 @@ if (nx && !nx.hi) nx.hi = { dx: -dx / 2, dy: -dy / 2 };
 applyKFs(); paintTimeline();
 return { t: k.t, h: k.h, next: nx ? { t: nx.t, hi: nx.hi } : null };
 };
-
 /* the monitor paints from the live playhead, so resolve before every frame */
 const _draw = V33.draw;
 V33.draw = function () {
@@ -4359,7 +4195,6 @@ try { paintTimeline(); } catch (e) {}
 return r;
 };
 applyKFs();
-
 /* ---- keyframe helpers on the selected item ---- */
 function putKf(it, p, t, v) {
 const L = list(it, p);
@@ -4402,7 +4237,6 @@ if (target == null) return;
 seek(target); paintTimeline();
 status('رحت لكي فريم عند ' + target.toFixed(2) + 'ث');
 }
-
 /* ---- motion path with draggable bezier handles on the monitor ---- */
 function pathPts(cv, it) {
 const box = frameBox(cv);
@@ -4487,9 +4321,74 @@ drag = null; applyKFs(); paintTimeline(); renderProps();
 status('اتظبط منحنى الحركة — بيتصدّر مع الفيديو');
 }, true);
 })();
-
 /* ---- copy / paste a whole keyframe set ---- */
 let kfClip = null;
+let propertyClip = null;
+let graphProp = 's';
+const offsetOf = (it) => timed().find((x) => x.id === it.id)?.tl0 ?? it.t0 ?? 0;
+const durationOf = (it) => timed().find((x) => x.id === it.id)?.dur ?? Math.max(0, (it.t1 ?? 0) - (it.t0 ?? 0));
+function copyProp(it, p) {
+const keys = it.kf?.[p] || [];
+if (!keys.length) { status('مفيش كي فريمز لخاصية ' + LABEL[p]); return; }
+propertyClip = { p, keys: structuredClone(sorted(it, p)) };
+status('اتنسخت كي فريمز ' + LABEL[p]);
+renderProps();
+}
+function pasteProp(it, p) {
+if (!propertyClip || propertyClip.p !== p) { status('اختار نفس الخاصية اللي اتنسخت'); return; }
+const at = localOf(it), end = durationOf(it);
+const off = at - propertyClip.keys[0].t;
+const room = propertyClip.keys.filter((k) => k.t + off <= end + .00001);
+if (!room.length) return;
+const out = list(it, p).filter((k) => !room.some((c) => Math.abs(k.t - (c.t + off)) < EPS));
+room.forEach((k) => out.push({ ...structuredClone(k), t: +Math.min(end, Math.max(0, k.t + off)).toFixed(3) }));
+it.kf[p] = out.sort((a, b) => a.t - b.t);
+applyKFs(); paintTimeline(); renderProps();
+status('اتلزقت ' + room.length + ' كي فريم لـ' + LABEL[p] + (room.length < propertyClip.keys.length ? ' · الباقي بعد نهاية المقطع' : ''));
+}
+function mountGraph(block, it, props) {
+const panel = document.createElement('div');
+panel.className = 'kf-graph';
+if (!props.includes(graphProp)) graphProp = props[0];
+panel.innerHTML = '<div class="kf-graph-head"><strong>سرعة الكي فريمز</strong><select class="in sel" aria-label="خاصية منحنى السرعة">' + props.map((p) => '<option value="' + p + '"' + (p === graphProp ? ' selected' : '') + '>' + LABEL[p] + '</option>').join('') + '</select></div>'
++ '<svg class="kf-velocity" width="100%" height="108" viewBox="0 0 262 108" aria-label="منحنى السرعة مع الزمن" role="img"></svg><p class="kf-graph-unit" dir="auto"></p>'
++ '<div class="kf-prop-actions"><button type="button" class="btn ghost sm kf-prop-copy">نسخ الخاصية</button><button type="button" class="btn ghost sm kf-prop-paste">لصق الخاصية</button></div>';
+const svg = panel.querySelector('svg');
+const sel = panel.querySelector('select');
+const cp = panel.querySelector('.kf-prop-copy'), ps = panel.querySelector('.kf-prop-paste');
+function paint() {
+const p = graphProp, L = sorted(it, p), dur = Math.max(.1, durationOf(it));
+cp.disabled = !L.length; ps.disabled = propertyClip?.p !== p;
+cp.title = 'انسخ كي فريمز ' + LABEL[p];
+ps.title = propertyClip ? 'المنسوخ: ' + LABEL[propertyClip.p] : 'مفيش خاصية منسوخة';
+const unit = p === 'rot' ? 'درجة/ث' : p === 'vol' ? 'dB/s' : '%/ث';
+const mult = p === 'rot' || p === 'vol' ? 1 : 100;
+const sample = (t) => (['x','y'].includes(p) && hasCurve(it) ? posAt(it, t)[p] : kfVal(it, p, t)) ?? 0;
+const slopes = [];
+for (let i = 0; i < L.length - 1; i++) {
+const a = L[i], b = L[i + 1], dt = b.t - a.t;
+if (dt <= .000001) continue;
+for (let j = 0; j < 18; j++) {
+const here = a.t + dt * j / 18, next = here + dt / 18;
+slopes.push([here + dt / 36, a.e === 'hold' ? 0 : ((sample(next - .000001) - sample(here + .000001)) / (dt / 18)) * mult]);
+}
+}
+const max = Math.max(1, ...slopes.map((x) => Math.abs(x[1])));
+const xx = (t) => 29 + 228 * clamp(t / dur, 0, 1), yy = (v) => 48 - 32 * v / max;
+const path = slopes.map(([t, v], i) => (i ? 'L' : 'M') + xx(t).toFixed(2) + ' ' + yy(v).toFixed(2)).join(' ');
+const f = (n) => n.toFixed(n >= 10 ? 0 : 1);
+svg.innerHTML = '<path d="M29 16H257 M29 48H257 M29 80H257 M29 16V80" class="kf-graph-grid"/><text x="3" y="20">' + f(max) + '</text><text x="10" y="51">0</text><text x="2" y="84">−' + f(max) + '</text><text x="28" y="99">0s</text><text x="219" y="99">' + dur.toFixed(2) + 's</text>'
++ (path ? '<path class="kf-graph-line" d="' + path + '"/>' : '')
++ L.map((k) => '<path class="kf-graph-key" d="M' + xx(k.t).toFixed(2) + ' 82v7"/>').join('')
++ '<path class="kf-graph-playhead" d="M' + xx(localOf(it)).toFixed(2) + ' 13V83"/>';
+panel.querySelector('.kf-graph-unit').textContent = L.length > 1 ? LABEL[p] + ' · ' + unit : 'ضيف كي فريمز عشان تشوف السرعة';
+}
+sel.onchange = () => { graphProp = sel.value; paint(); };
+svg.onclick = (e) => { const r = svg.getBoundingClientRect(); if (!r.width) return; const x = 262 * (e.clientX - r.left) / r.width; seek(offsetOf(it) + durationOf(it) * clamp((x - 29) / 228, 0, 1)); paint(); };
+cp.onclick = () => copyProp(it, graphProp);
+ps.onclick = () => pasteProp(it, graphProp);
+block.appendChild(panel); paint();
+}
 function copyKfs(it) {
 if (!it.kf || !Object.keys(it.kf).length) { status('مفيش كي فريمز تتنقل'); return; }
 kfClip = { kf: JSON.parse(JSON.stringify(it.kf)), from: it.id };
@@ -4510,7 +4409,6 @@ kfClip.kf[p].forEach((k) => { const hit = L.find((x) => Math.abs(x.t - Math.max(
 applyKFs(); paintTimeline(); renderProps();
 status('اتلزقت الكي فريمز عند ' + t.toFixed(2) + 'ث');
 }
-
 /* ---- properties panel: stopwatch + keyframe list ---- */
 function mountKfUI() {
 const block = $1('#tf-block');
@@ -4518,7 +4416,7 @@ if (!block) return;
 const cap = S.caps.find((k) => k.id === S.sel);
 const it = cap || S.clips.find((k) => k.id === S.sel);
 if (!it) return;
-block.querySelectorAll('.kf-row, .kf-list').forEach((n) => n.remove());
+block.querySelectorAll('.kf-row, .kf-list, .kf-graph').forEach((n) => n.remove());
 const row = document.createElement('div');
 row.className = 'kf-row';
 const uiProps = PROPS.filter((p) => !(cap && (p === 'vol' || p === 'pan')));
@@ -4531,10 +4429,9 @@ return '<button class="kf-sw' + (on ? ' on' : '') + '" data-p="' + p + '" type="
 + (cap ? '' : '<input class="in num kf-volin" id="kf-vol" type="number" step="1" value="' + Math.round(tfOf(it).vol || 0) + '" title="مستوى الصوت dB — غيّره عند وقت تاني عشان يتحط كي فريم">'
 + '<input class="in num kf-volin" id="kf-pan" type="number" step="5" min="-100" max="100" value="' + Math.round((tfOf(it).pan || 0) * 100) + '" title="التوزيع يمين/شمال — غيّره عند وقت تاني عشان يتحط كي فريم">');
 block.appendChild(row);
-row.querySelectorAll('.kf-sw').forEach((b) => { b.onclick = () => addKf(it, b.dataset.p); });
+row.querySelectorAll('.kf-sw').forEach((b) => { b.onclick = () => { graphProp = b.dataset.p; addKf(it, b.dataset.p); }; });
 row.querySelectorAll('.kf-nav').forEach((b) => { b.onclick = () => jumpKf(+b.dataset.d); });
 row.querySelectorAll('.kf-cp').forEach((b) => { b.onclick = () => (b.dataset.a === 'copy' ? copyKfs(it) : pasteKfs(it)); });
-
 /* editing a value on an animated property writes a stop at the playhead */
 const idMap = { 'tf-s': 's', 'tf-x': 'x', 'tf-y': 'y', 'tf-rot': 'rot', 'tf-op': 'op', 'kf-vol': 'vol', 'kf-pan': 'pan' };
 block.oninput = (e) => {
@@ -4552,7 +4449,6 @@ if (pp === 'pan') it.pan = v;
 putKf(it, pp, localOf(it), v);
 paintTimeline(); renderProps();
 };
-
 const box = document.createElement('div');
 box.className = 'kf-list';
 const cur = +localOf(it).toFixed(2);
@@ -4572,6 +4468,7 @@ html += '<b class="kf-clr" data-p="' + p + '" title="امسح كل كي فريم
 });
 box.innerHTML = html || '<p class="hint">مفيش كي فريمز — دوس ⏱ عند الوقت اللي عايزه.</p>';
 block.appendChild(box);
+mountGraph(block, it, uiProps);
 const tint = { 'tf-s': 's', 'tf-x': 'x', 'tf-y': 'y', 'tf-rot': 'rot', 'tf-op': 'op' };
 Object.keys(tint).forEach((id) => {
 const el = document.getElementById(id);
@@ -4580,8 +4477,7 @@ if (el) el.classList.toggle('kf-val-anim', !!(it.kf && (it.kf[tint[id]] || []).l
 box.querySelectorAll('.kf-chip').forEach((c) => {
 c.onclick = (e) => {
 if (e.target.classList.contains('kf-x') || e.target.classList.contains('kf-ease')) return;
-const tl = timed().find((x) => x.id === it.id);
-if (tl) { seek(tl.tl0 + parseFloat(c.dataset.t)); paintTimeline(); renderProps(); }
+seek(offsetOf(it) + parseFloat(c.dataset.t)); paintTimeline(); renderProps();
 };
 });
 box.querySelectorAll('.kf-clr').forEach((c) => {
@@ -4599,13 +4495,12 @@ s2.onclick = (e) => e.stopPropagation();
 s2.onchange = () => {
 const L = sorted(it, s2.dataset.p);
 const k = L[+s2.dataset.i];
-if (k) { k.e = s2.value; applyKFs(); paintTimeline(); status('التخفيف: ' + (k.e === 'ease' ? 'ناعم' : 'خطي')); }
+if (k) { k.e = s2.value; applyKFs(); paintTimeline(); renderProps(); status('التخفيف: ' + (k.e === 'ease' ? 'ناعم' : 'خطي')); }
 };
 });
 }
 const _mount = V33.mount;
 V33.mount = function () { _mount.apply(null, arguments); try { mountKfUI(); } catch (e) {} };
-
 /* dragging an animated element on the monitor writes a stop at the playhead */
 const _sync = V33.syncFields;
 V33.syncFields = function () {
@@ -4620,7 +4515,6 @@ if (d.mode === 'size' && (it.kf.s || []).length) putKf(it, 's', t, tf.s);
 }
 return r;
 };
-
 /* ---- keyframe markers on the timeline clip ---- */
 const _paint = paintTimeline;
 paintTimeline = function () {
@@ -4659,7 +4553,6 @@ applyKFs(); paintTimeline();
 };
 window.__kfAnimated = () => (S.clips || []).filter(animated).map((c) => c.id);
 })();
-
 /* ================= v44: bake transform keyframes into the export graph ================= */
 (function v44() {
 const f4 = (n) => {
@@ -4667,7 +4560,6 @@ const v = Math.round((+n || 0) * 10000) / 10000;
 return String(v);
 };
 const sorted = (L) => (L || []).slice().sort((a, b) => a.t - b.t);
-
 /* piecewise expression in the segment-local time t, matching the preview interpolation */
 function piece(L) {
 const n = L.length;
@@ -4690,9 +4582,7 @@ cur = `if(lt(t,${f4(b.t)}),${seg},${cur})`;
 if (L[0].t > 0.0001) cur = `if(lt(t,${f4(L[0].t)}),${f4(L[0].v)},${cur})`;
 return cur;
 }
-
 window.__kfExpr = (items, fallback, time) => (piece(sorted(items)) ?? f4(fallback)).replace(/\bt\b/g, `(${time})`);
-
 /* what the export needs for one clip: which properties move, and their expressions */
 window.__kfGraph = function (c) {
 const kf = c.kf || {};
@@ -4726,7 +4616,6 @@ g.anim = g.dynS || g.dynRot || g.dynPos || !!g.fade;
 return g;
 };
 })();
-
 /* ================= v45: text animation presets that write real keyframes ================= */
 (function v45() {
 const q = (s) => document.querySelector(s);
@@ -4782,7 +4671,6 @@ S.sel = made[0].id;
 paintTimeline(); renderProps();
 status('اتقسم لـ' + made.length + ' ' + (mode === 'word' ? 'كلمة' : 'حرف') + ' — كل واحد فيه كي فريمز');
 }
-
 function mount() {
 const host = q('#insp');
 const old = q('#preset-block');
@@ -4818,7 +4706,6 @@ window.__presets = () => P.map((p) => p.id);
 window.__applyPreset = (id, dur, ease) => { applyTo(selCap(), id, dur || 0.5, ease || 'ease'); return selCap() ? selCap().kf : null; };
 window.__splitCap = (mode, stagger) => { const c = selCap(); if (c) split(c, mode || 'word', stagger || 0.12, 'fade', 0.4, 'ease'); return S.caps.length; };
 })();
-
 /* ================= v46: a monitor with real height, resizable and remembered ================= */
 (function v46() {
 const root = document.documentElement;
@@ -4840,7 +4727,6 @@ let cur = null;
 try { cur = parseInt(localStorage.getItem(KEY) || '', 10); } catch (e) {}
 apply(isFinite(cur) ? cur : Math.round(window.innerHeight * 0.34));
 });
-
 /* drag the seam under the monitor to trade height between monitor and timeline */
 const mon = document.querySelector('.monitor');
 if (mon) {
@@ -4864,7 +4750,6 @@ const end = () => { if (drag) { drag = null; try { paintTimeline(); } catch (e) 
 g.addEventListener('pointerup', end);
 g.addEventListener('pointercancel', end);
 }
-
 /* the preview canvas always matches its box, so the frame fills the space it has */
 const cv = document.getElementById('pv');
 const host = document.getElementById('canvas');
@@ -4883,7 +4768,6 @@ setInterval(fit, 1500);
 window.__monFit = fit;
 }
 })();
-
 /* ================= v47: transitions bin (tier 1) ================= */
 (function v47() {
 const q = (s) => document.querySelector(s);
@@ -4992,7 +4876,6 @@ try { paintInspector(); } catch (e) {}
 status('اتحط انتقال "' + KIND(kind).ar + '" عند الوصلة — ' + d.toFixed(2) + 'ث');
 return { ok: true, dur: d, cut: +cut.toFixed(3), moved: moved.length, total: +(totalDur()).toFixed(3) };
 };
-
 /* ---------- export plan: which segment pairs get an xfade ---------- */
 window.__transExportPlan = (segs) => {
 const out = [];
@@ -5009,7 +4892,6 @@ out.push({ i: iA, d, xf: KIND(x.kind).xf, kind: x.kind, clipId: x.clipId, fx: KI
 } catch (e) {}
 return out;
 };
-
 /* filter appended to the incoming clip's own chain for effects that xfade cannot do */
 window.__transChainFx = (clipId) => {
 try {
@@ -5099,7 +4981,6 @@ OVC[key] = cv;
 return cv;
 } catch (e) { return null; }
 };
-
 /* ---------- preview: draw both sides across the joint ---------- */
 const $v = (s) => document.querySelector(s);
 /* keep the raw <video> elements decodable but out of the monitor: the canvas is the display */
@@ -5318,7 +5199,6 @@ const r = _drawT.apply(this, arguments);
 if (R) { try { blend(ctx, cv, R); } catch (e) {} }
 return r;
 };
-
 /* ---------- badges on the timeline, with draggable duration ---------- */
 const _paintT = paintTimeline;
 paintTimeline = function () {
@@ -5359,7 +5239,6 @@ e.stopPropagation(); e.preventDefault();
 });
 } catch (e) {}
 };
-
 /* ---------- the bin ---------- */
 function thumb(kind) {
 const cv = document.createElement('canvas');
@@ -5524,7 +5403,6 @@ V33.mount = function () { _mountB.apply(null, arguments); try { mountBin(); } ca
 setTimeout(() => { try { mountBin(); } catch (e) {} }, 600);
 window.__transKinds = () => T.map((x) => x.id);
 })();
-
 </script>
 </body>
   </html>
