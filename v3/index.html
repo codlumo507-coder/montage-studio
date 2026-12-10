@@ -3322,13 +3322,18 @@ function snapTargets(exceptId) {
   const out = [0];
   if (typeof S.t === 'number') out.push(S.t);
   (S.markers || []).forEach((m) => out.push(m.t));
-  timed().forEach((c) => { if (c.id !== exceptId) { out.push(c.tl0); out.push(c.tl1); } });
+  timed().forEach((c) => {
+    if (c.id === exceptId) return;
+    out.push(c.tl0); out.push(c.tl1);
+  });
+  (S.caps || []).forEach((c) => { out.push(c.t0); out.push(c.t1); });
   return out;
 }
 function snapPos(pos, clip) {
   if (typeof V31 === 'undefined' || !V31.snap) return { pos: pos, at: null };
   const tol = 12 / S.pxPerSec;
-  const dur = clip && clip.dur ? clip.dur : 0;
+  const tl = clip ? timed().find((x) => x.id === clip.id) : null;
+  const dur = clip && clip.dur ? clip.dur : (tl ? tl.dur : (clip && clip.end != null ? clip.end - clip.start : 0));
   let best = null, bd = tol, shift = 0;
   snapTargets(clip && clip.id).forEach((t) => {
     const ds = Math.abs(t - pos);
