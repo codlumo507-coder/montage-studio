@@ -246,6 +246,13 @@ body{overflow:hidden}
 .bin-item{cursor:grab}
 .bin-item:active{cursor:grabbing}
 
+/* v3.3 transform block */
+.tf-block h3{font-size:12px;margin:0 0 4px}
+.tfrow{display:flex;align-items:center;gap:8px;margin:6px 0}
+.tfrow label{font-size:11px;color:#8b98ab;min-width:70px}
+.tfrow .in{flex:1 1 auto;min-width:0}
+#tf-color{width:44px;height:26px;border:1px solid #232c3c;border-radius:6px;background:#0d131c}
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -260,10 +267,11 @@ body{overflow:hidden}
     <button class="tool" id="btn-redo" type="button" title="إعادة (Ctrl+Shift+Z)">↷<span class="lb">إعادة</span></button>
   </div>
   <div class="top-actions">
-    <button class="btn ghost sm" id="btn-key" type="button">مفتاح Google</button>
+    <button class="btn ghost sm" id="btn-key" type="button" title="اختياري: مفتاح Google للتفريغ والمشاهد التلقائية">مفتاح Google (اختياري)</button>
     <button class="btn ghost sm" id="btn-import" type="button">استورد فيديو</button>
-    <button class="btn auto sm" id="btn-auto" type="button" title="تحرير تلقائي: تفريغ + مشاهد + قطع">✨ تحرير تلقائي</button>
+    <button class="btn ghost sm" id="btn-addcap" type="button" title="ضيف كابشن عند المؤشر">➕ كابشن</button>
     <button class="btn primary sm" id="btn-export" type="button" disabled>صدّر الفيديو</button>
+    <button class="btn ghost sm" id="btn-auto" type="button" title="اختياري: تفريغ ومشاهد وقطع بموديل جوجل">✨ تحرير تلقائي (اختياري)</button>
   </div>
 </header>
 
@@ -1136,14 +1144,21 @@ async function exportVideo() {
       brollIdx.set(brollUrls[i], i + 1);
     }
     const caps = S.caps.filter((c) => c.text.trim() && c.t1 > c.t0 + 0.15);
-    const capNames = [], capH = [];
+    const capNames = [], capPos = [];
     for (let i = 0; i < caps.length; i++) {
-      const blob = await captionPNG(caps[i].text, W, H, S.style);
-      const buf = await blob.arrayBuffer();
-      const nm = `c${i}.png`;
-      await eng.write(nm, buf);
+      const packed = await capPngTight(caps[i]);
+      const cc = packed.canvas, st = packed.st;
+      const k = (W * (st.size / 100) * (tfOf(caps[i]).s || 1)) / packed.fs;
+      const out = document.createElement('canvas');
+      out.width = Math.max(2, Math.round(cc.width * k));
+      out.height = Math.max(2, Math.round(cc.height * k));
+      out.getContext('2d').drawImage(cc, 0, 0, out.width, out.height);
+      const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
+      const nm = 'c' + i + '.png';
+      await eng.write(nm, await blob.arrayBuffer());
       capNames.push(nm);
-      capH.push(await imgH(blob));
+      const t = tfOf(caps[i]);
+      capPos.push({ x: Math.round(t.x * W - out.width / 2), y: Math.round(t.y * H - out.height / 2) });
     }
     s1.done(); bar(25);
 
@@ -1167,22 +1182,39 @@ async function exportVideo() {
     });
     segs.forEach((c, i) => {
       const d = (c.gap ? c.dur : c.dur).toFixed(3);
-      if (c.gap) {
-        F.push(`color=c=black:s=${W}x${H}:r=${fps}:d=${d},setsar=1[v${i}]`);
-        F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
-        return;
-      }
+      F.push(`color=c=black:s=${W}x${H}:r=${fps}:d=${d},setsar=1[bg${i}]`);
       const si = c.srcId != null && srcIdx.has(c.srcId) ? srcIdx.get(c.srcId) : null;
-      if (si != null) {
-        F.push(`[${si}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${fps},trim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},setpts=PTS-STARTPTS[v${i}]`);
-        if (metas[si] && metas[si].hasAudio) F.push(`[${si}:a]atrim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`);
-        else F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
-      } else if (c.kind === 'broll') {
-        const bi = brollIdx.get(c.url);
-        F.push(`[${bi}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${fps},trim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},setpts=PTS-STARTPTS[v${i}]`);
-        F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
+      const tv = c.gap ? null : (c.tf || { s: 1, x: 0.5, y: 0.5, rot: 0, op: 1 });
+      let fg = null;
+      if (!c.gap) {
+        const sw = Math.max(2, Math.round((W * (tv.s || 1)) / 2) * 2);
+        const sh = Math.max(2, Math.round((H * (tv.s || 1)) / 2) * 2);
+        const op = (tv.op == null ? 1 : tv.op).toFixed(2);
+        const rot = tv.rot ? `,rotate=${((tv.rot * Math.PI) / 180).toFixed(5)}:c=none:ow=iw:oh=ih` : '';
+        const fit = `scale=${sw}:${sh}:force_original_aspect_ratio=decrease,pad=${sw}:${sh}:(ow-iw)/2:(oh-ih)/2:color=black@0,setsar=1,fps=${fps}`;
+        const tr = `trim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},setpts=PTS-STARTPTS`;
+        if (si != null) {
+          F.push(`[${si}:v]${fit},${tr},format=rgba,colorchannelmixer=aa=${op}${rot}[fg${i}]`);
+          fg = `fg${i}`;
+        } else if (c.kind === 'broll') {
+          const bi = brollIdx.get(c.url);
+          F.push(`[${bi}:v]${fit},${tr},format=rgba,colorchannelmixer=aa=${op}${rot}[fg${i}]`);
+          fg = `fg${i}`;
+        } else {
+          F.push(`[0:v]${fit},${tr},format=rgba,colorchannelmixer=aa=${op}${rot}[fg${i}]`);
+          fg = `fg${i}`;
+        }
+      }
+      if (fg) {
+        const ox = Math.round((tv.x == null ? 0.5 : tv.x) * W - (W * (tv.s || 1)) / 2);
+        const oy = Math.round((tv.y == null ? 0.5 : tv.y) * H - (H * (tv.s || 1)) / 2);
+        F.push(`[bg${i}][${fg}]overlay=x=${ox}:y=${oy}:shortest=1[v${i}]`);
       } else {
-        F.push(`[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${fps},trim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},setpts=PTS-STARTPTS[v${i}]`);
+        F.push(`[bg${i}]null[v${i}]`);
+      }
+      if (!c.gap && si != null && metas[si] && metas[si].hasAudio) {
+        F.push(`[${si}:a]atrim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`);
+      } else {
         F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
       }
     });
@@ -1192,10 +1224,8 @@ async function exportVideo() {
     const nSrc = S.sources.length;
     const base = nSrc + brollUrls.length;
     caps.forEach((c, i) => {
-      const h = capH[i] || Math.round(H * 0.1);
-      const margin = Math.round(H * 0.08);
-      const y = S.style.pos === 'top' ? margin : S.style.pos === 'middle' ? Math.round((H - h) / 2) : Math.max(0, H - h - margin);
-      F.push(`${v}[${base + i}:v]overlay=x=0:y=${y}:enable='between(t,${c.t0.toFixed(2)},${c.t1.toFixed(2)})'[vo${i}]`);
+      const p = capPos[i] || { x: 0, y: Math.round(H * 0.8) };
+      F.push(`${v}[${base + i}:v]overlay=x=${p.x}:y=${p.y}:enable='between(t,${c.t0.toFixed(2)},${c.t1.toFixed(2)})'[vo${i}]`);
       v = `[vo${i}]`;
     });
     F.push(`${v}format=yuv420p[vout]`);
@@ -1649,6 +1679,7 @@ const V32 = { file: null, ok: true, busy: false };
     if (!ctx) return;
     const W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
+    try { if (V33 && V33.draw) { V33.draw(ctx, cv); return; } } catch (e) {}
     const src = !$('#v-broll').classList.contains('hidden') ? $('#v-broll') : $('#v-src');
     const ready = src && src.readyState >= 2 && src.videoWidth > 0;
     if (ready) {
@@ -1744,6 +1775,342 @@ async function transcodeAndReimport() {
   b.onclick = transcodeAndReimport;
   t.insertBefore(b, t.querySelector('.spacer'));
 })();
+
+
+/* ================= v3.3: manual transforms on the monitor, captions by hand ================= */
+const V33 = { ctx: null, drag: null, handles: [] };
+
+function tfOf(item) {
+  if (!item.tf) {
+    item.tf = (item.t0 !== undefined)
+      ? { x: 0.5, y: 0.86, s: 1, size: null, color: '', align: '' }
+      : { x: 0.5, y: 0.5, s: 1, rot: 0, op: 1 };
+  }
+  return item.tf;
+}
+function capStyleFor(cap) {
+  const st = { ...S.style };
+  const t = tfOf(cap);
+  if (t.size) st.size = t.size;
+  if (t.color) st.color = t.color;
+  if (t.align) st.align = t.align;
+  return st;
+}
+function frameBox(cv) {
+  const ar = (S.media && S.media.W && S.media.H) ? S.media.W / S.media.H : 9 / 16;
+  const W = cv.width, H = cv.height;
+  let w = W, h = W / ar;
+  if (h > H) { h = H; w = H * ar; }
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h };
+}
+function wrapLines(ctx, text, font, maxW) {
+  ctx.font = font;
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const lines = []; let line = '';
+  words.forEach((w) => {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
+  });
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+function capLayout(ctx, cap, boxW) {
+  const st = capStyleFor(cap);
+  const t = tfOf(cap);
+  const fs = Math.max(6, boxW * (st.size / 100) * (t.s || 1));
+  const font = '900 ' + fs.toFixed(1) + 'px Cairo, sans-serif';
+  const lines = wrapLines(ctx, cap.text, font, boxW * 0.92);
+  const lineH = fs * 1.28;
+  const padX = fs * 0.35, padY = fs * 0.28;
+  let wMax = 0;
+  lines.forEach((l) => { ctx.font = font; wMax = Math.max(wMax, ctx.measureText(l).width); });
+  const w = wMax + padX * 2, h = lines.length * lineH + padY * 2;
+  return { st, t, fs, font, lines, lineH, padX, padY, w, h };
+}
+function capRect(ctx, cap, box) {
+  const L = capLayout(ctx, cap, box.w);
+  const cx = box.x + L.t.x * box.w, cy = box.y + L.t.y * box.h;
+  return { L, cx, cy, x0: cx - L.w / 2, y0: cy - L.h / 2, x1: cx + L.w / 2, y1: cy + L.h / 2 };
+}
+function clipRect(cv, clip) {
+  const box = frameBox(cv);
+  const t = tfOf(clip);
+  const w = box.w * (t.s || 1), h = box.h * (t.s || 1);
+  const cx = box.x + t.x * box.w, cy = box.y + t.y * box.h;
+  return { box, t, cx, cy, x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2, w, h };
+}
+function activeCapAt(t) {
+  return S.caps.filter((k) => t >= k.t0 - 0.02 && t <= k.t1 + 0.02);
+}
+
+V33.draw = function (ctx, cv) {
+  V33.ctx = ctx;
+  if (!S.media) return;
+  const box = frameBox(cv);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(box.x, box.y, box.w, box.h);
+  const c = clipAt(S.t);
+  const el = c && c.kind === 'broll' ? $('#v-broll') : $('#v-src');
+  if (el && el.readyState >= 2 && el.videoWidth) {
+    const t = c ? tfOf(c) : { s: 1, x: 0.5, y: 0.5, rot: 0, op: 1 };
+    ctx.save();
+    ctx.globalAlpha = t.op == null ? 1 : t.op;
+    ctx.translate(box.x + t.x * box.w, box.y + t.y * box.h);
+    if (t.rot) ctx.rotate((t.rot * Math.PI) / 180);
+    const dw = box.w * (t.s || 1), dh = box.h * (t.s || 1);
+    try { ctx.drawImage(el, -dw / 2, -dh / 2, dw, dh); } catch (e) {}
+    ctx.restore();
+  }
+  activeCapAt(S.t).forEach((cap) => {
+    const R = capRect(ctx, cap, box);
+    const L = R.L;
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if ((L.st.alpha || 0) > 2) {
+      ctx.fillStyle = hexA(L.st.bg, (L.st.alpha || 0) / 100);
+      const r = Math.min(L.fs * 0.45, L.h / 2);
+      const x = R.x0, y = R.y0, w = L.w, h = L.h;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill();
+    }
+    ctx.font = L.font;
+    ctx.shadowColor = 'rgba(0,0,0,0.55)';
+    ctx.shadowBlur = L.fs * 0.18;
+    ctx.shadowOffsetY = 2;
+    L.lines.forEach((ln, i) => {
+      const y = R.y0 + L.padY + L.lineH * (i + 0.5);
+      if (L.st.stroke) { ctx.lineWidth = L.fs * 0.16; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.lineJoin = 'round'; ctx.strokeText(ln, R.cx, y); }
+      ctx.fillStyle = L.st.color || '#fff';
+      ctx.fillText(ln, R.cx, y);
+    });
+    ctx.restore();
+  });
+  V33.drawSelection(ctx, cv, box);
+};
+
+V33.drawSelection = function (ctx, cv, box) {
+  const cap = S.caps.find((k) => k.id === S.sel);
+  const clip = S.clips.find((k) => k.id === S.sel);
+  V33.handles = [];
+  let r = null;
+  if (cap && S.t >= cap.t0 - 0.02 && S.t <= cap.t1 + 0.02) {
+    const R = capRect(ctx, cap, box);
+    r = { x0: R.x0, y0: R.y0, x1: R.x1, y1: R.y1 };
+  } else if (clip) {
+    const R = clipRect(cv, clip);
+    r = { x0: R.x0, y0: R.y0, x1: R.x1, y1: R.y1 };
+  }
+  if (!r) return;
+  const hs = Math.max(6, cv.width * 0.012);
+  ctx.save();
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = Math.max(1, cv.width * 0.0025);
+  ctx.setLineDash([hs * 0.7, hs * 0.5]);
+  ctx.strokeRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ffd166';
+  [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]].forEach(([x, y]) => {
+    ctx.fillRect(x - hs / 2, y - hs / 2, hs, hs);
+    V33.handles.push({ x, y, r: hs });
+  });
+  ctx.restore();
+};
+
+/* pointer interaction on the monitor */
+(function wireMonitor() {
+  const c = $('#canvas');
+  if (!c) return;
+  const toCanvas = (e) => {
+    const cv = $('#pv');
+    const r = cv.getBoundingClientRect();
+    return { cv, x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
+  };
+  c.addEventListener('pointerdown', (e) => {
+    if (!S.media) return;
+    const { cv, x, y } = toCanvas(e);
+    const box = frameBox(cv);
+    const ctx = cv.getContext('2d');
+    const cap = S.caps.find((k) => k.id === S.sel);
+    const clip = S.clips.find((k) => k.id === S.sel);
+    const near = (h) => Math.abs(x - h.x) <= h.r && Math.abs(y - h.y) <= h.r;
+    if (cap && S.t >= cap.t0 - 0.02 && S.t <= cap.t1 + 0.02 && V33.handles.some(near)) {
+      V33.drag = { kind: 'cap', item: cap, mode: 'size', x0: x, y0: y, s0: tfOf(cap).s || 1 };
+      snapNow();
+      e.preventDefault();
+      return;
+    }
+    if (clip && V33.handles.some(near)) {
+      V33.drag = { kind: 'clip', item: clip, mode: 'size', x0: x, y0: y, s0: tfOf(clip).s || 1 };
+      snapNow();
+      e.preventDefault();
+      return;
+    }
+    const hits = activeCapAt(S.t).filter((k) => {
+      const R = capRect(ctx, k, box);
+      return x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
+    });
+    if (hits.length) {
+      const item = hits[hits.length - 1];
+      S.sel = item.id; paintTimeline(); renderProps();
+      const t = tfOf(item);
+      V33.drag = { kind: 'cap', item, mode: 'move', x0: x, y0: y, tx: t.x, ty: t.y };
+      snapNow();
+      e.preventDefault();
+      return;
+    }
+    const cvRect = clipRect(cv, clip || { tf: { s: 1, x: 0.5, y: 0.5 } });
+    if (x >= cvRect.x0 && x <= cvRect.x1 && y >= cvRect.y0 && y <= cvRect.y1 && clip) {
+      S.sel = clip.id; paintTimeline(); renderProps();
+      const t = tfOf(clip);
+      V33.drag = { kind: 'clip', item: clip, mode: 'move', x0: x, y0: y, tx: t.x, ty: t.y };
+      snapNow();
+      e.preventDefault();
+    }
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!V33.drag) return;
+    const { cv, x, y } = toCanvas(e);
+    const box = frameBox(cv);
+    const d = V33.drag;
+    const t = tfOf(d.item);
+    if (d.mode === 'move') {
+      let nx = d.tx + (x - d.x0) / box.w;
+      let ny = d.ty + (y - d.y0) / box.h;
+      if (Math.abs(nx - 0.5) < 0.012) nx = 0.5;
+      if (Math.abs(ny - 0.5) < 0.012) ny = 0.5;
+      t.x = Math.max(-0.5, Math.min(1.5, nx));
+      t.y = Math.max(-0.5, Math.min(1.5, ny));
+    } else if (d.mode === 'size') {
+      const cx = box.x + t.x * box.w, cy = box.y + t.y * box.h;
+      const dist = Math.hypot(x - cx, y - cy);
+      const dist0 = Math.max(1, Math.hypot(d.x0 - cx, d.y0 - cy));
+      t.s = Math.max(0.05, Math.min(4, (d.s0 * dist) / dist0));
+    }
+    V33.syncFields();
+    e.preventDefault();
+  });
+  window.addEventListener('pointerup', () => {
+    if (V33.drag) { V33.drag = null; renderProps(); status('اتظبط الحجم والمكان — التغيير محفوظ في المشروع'); }
+  });
+})();
+
+/* inspector transform block */
+V33.syncFields = function () {
+  const cap = S.caps.find((k) => k.id === S.sel);
+  const clip = S.clips.find((k) => k.id === S.sel);
+  const it = cap || clip;
+  if (!it) return;
+  const t = tfOf(it);
+  const set = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v; };
+  set('tf-s', Math.round((t.s || 1) * 100));
+  set('tf-x', Math.round(t.x * 100));
+  set('tf-y', Math.round(t.y * 100));
+  if (!cap) { set('tf-rot', Math.round(t.rot || 0)); set('tf-op', Math.round((t.op == null ? 1 : t.op) * 100)); }
+  else { set('tf-size', (t.size || S.style.size).toFixed(1)); }
+};
+V33.mount = function () {
+  const host = $('#insp');
+  const old = document.getElementById('tf-block');
+  if (old) old.remove();
+  if (!host) return;
+  const cap = S.caps.find((k) => k.id === S.sel);
+  const clip = S.clips.find((k) => k.id === S.sel);
+  const it = cap || clip;
+  if (!it) return;
+  const t = tfOf(it);
+  const isCap = !!cap;
+  const block = document.createElement('div');
+  block.id = 'tf-block';
+  block.className = 'block tf-block';
+  block.innerHTML =
+    '<h3>الحجم والمكان</h3>' +
+    '<p class="hint">اسحب العنصر على المونيتور تحرّكه، واسحب أي ركن من الأركان تكبّره أو تصغّره.</p>' +
+    (isCap ? '<div class="field"><label>نص الكابشن</label><textarea class="in" id="tf-text" rows="2">' + String(cap.text || '') + '</textarea></div>' : '') +
+    '<div class="tfrow"><label>الحجم %</label><input class="in num" id="tf-s" type="number" step="1" value="' + Math.round((t.s || 1) * 100) + '"></div>' +
+    '<div class="tfrow"><label>X %</label><input class="in num" id="tf-x" type="number" step="1" value="' + Math.round(t.x * 100) + '"></div>' +
+    '<div class="tfrow"><label>Y %</label><input class="in num" id="tf-y" type="number" step="1" value="' + Math.round(t.y * 100) + '"></div>' +
+    (isCap
+      ? '<div class="tfrow"><label>حجم الخط %</label><input class="in num" id="tf-size" type="number" step="0.2" value="' + (t.size || S.style.size).toFixed(1) + '"></div>' +
+        '<div class="tfrow"><label>اللون</label><input id="tf-color" type="color" value="' + (t.color || S.style.color) + '"></div>' +
+        '<div class="tfrow"><label>محاذاة</label><select class="in sel" id="tf-align"><option value="">حسب الستايل</option><option value="center">وسط</option><option value="right">يمين</option><option value="left" >شمال</option></select></div>'
+      : '<div class="tfrow"><label>دوران °</label><input class="in num" id="tf-rot" type="number" step="1" value="' + Math.round(t.rot || 0) + '"></div>' +
+        '<div class="tfrow"><label>شفافية %</label><input class="in num" id="tf-op" type="number" step="1" value="' + Math.round((t.op == null ? 1 : t.op) * 100) + '"></div>') +
+    '<button class="btn ghost wide" id="tf-reset" type="button">رجّع الحجم والمكان الأصلي</button>';
+  host.appendChild(block);
+  const bind = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+  bind('tf-text', 'input', (e) => { cap.text = e.target.value; paintTimeline(); });
+  bind('tf-s', 'input', (e) => { const v = parseFloat(e.target.value); if (isFinite(v)) tfOf(it).s = Math.max(0.05, Math.min(4, v / 100)); });
+  bind('tf-x', 'input', (e) => { const v = parseFloat(e.target.value); if (isFinite(v)) tfOf(it).x = Math.max(-0.5, Math.min(1.5, v / 100)); });
+  bind('tf-y', 'input', (e) => { const v = parseFloat(e.target.value); if (isFinite(v)) tfOf(it).y = Math.max(-0.5, Math.min(1.5, v / 100)); });
+  bind('tf-rot', 'input', (e) => { const v = parseFloat(e.target.value); if (isFinite(v)) tfOf(it).rot = v; });
+  bind('tf-op', 'input', (e) => { const v = parseFloat(e.target.value); if (isFinite(v)) tfOf(it).op = Math.max(0, Math.min(1, v / 100)); });
+  bind('tf-size', 'input', (e) => { const v = parseFloat(e.target.value); if (isFinite(v) && v > 0) tfOf(it).size = v; });
+  bind('tf-color', 'input', (e) => { tfOf(it).color = e.target.value; });
+  bind('tf-align', 'change', (e) => { tfOf(it).align = e.target.value; });
+  bind('tf-reset', 'click', () => {
+    const fresh = isCap ? { x: 0.5, y: 0.86, s: 1, size: null, color: '', align: '' } : { x: 0.5, y: 0.5, s: 1, rot: 0, op: 1 };
+    it.tf = fresh;
+    renderProps();
+    status('رجع مكانه الأصلي');
+  });
+  const sel = document.getElementById('tf-align');
+  if (sel) sel.value = t.align || '';
+};
+
+const _paintInspectorV33 = paintInspector;
+paintInspector = function () { _paintInspectorV33.apply(null, arguments); try { V33.mount(); } catch (e) { console.warn(e); } };
+const _renderPropsV33 = renderProps;
+renderProps = function () { _renderPropsV33.apply(null, arguments); try { V33.mount(); } catch (e) { console.warn(e); } };
+
+/* manual caption: the pure-editor path, no key needed */
+function addCaptionAtPlayhead() {
+  if (!S.media) { status('استورد فيديو الأول'); return; }
+  const t0 = Math.max(0, S.t);
+  const cap = { id: uid(), t0, t1: Math.min(totalDur(), t0 + 3), text: 'كابشن جديد' };
+  S.caps.push(cap);
+  S.sel = cap.id;
+  paintTimeline(); renderProps();
+  status('اتضاف كابشن عند ' + fmtV3(t0) + ' — اكتب نصه من الخصائص واسحبه على المونيتور');
+}
+
+/* export helpers: caption rendered tight around its text, positioned by its transform */
+async function capPngTight(cap) {
+  await document.fonts.load('900 100px Cairo');
+  const st = capStyleFor(cap);
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d');
+  const fs = 100;
+  const font = '900 ' + fs + 'px Cairo, sans-serif';
+  const lines = wrapLines(g, cap.text, font, fs * 9);
+  let wMax = 0;
+  lines.forEach((l) => { g.font = font; wMax = Math.max(wMax, g.measureText(l).width); });
+  const padX = fs * 0.35, padY = fs * 0.28, lineH = fs * 1.28;
+  c.width = Math.ceil(wMax + padX * 2);
+  c.height = Math.ceil(lines.length * lineH + padY * 2);
+  const ctx = c.getContext('2d');
+  const alpha = (st.alpha || 0) / 100;
+  if (alpha > 0.02) {
+    ctx.fillStyle = hexA(st.bg, alpha);
+    const r = fs * 0.45;
+    ctx.beginPath();
+    ctx.moveTo(r, 0); ctx.arcTo(c.width, 0, c.width, c.height, r); ctx.arcTo(c.width, c.height, 0, c.height, r);
+    ctx.arcTo(0, c.height, 0, 0, r); ctx.arcTo(0, 0, c.width, 0, r); ctx.closePath(); ctx.fill();
+  }
+  ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = fs * 0.18; ctx.shadowOffsetY = 2;
+  lines.forEach((ln, i) => {
+    const y = padY + lineH * (i + 0.5);
+    if (st.stroke) { ctx.lineWidth = fs * 0.16; ctx.strokeStyle = 'rgba(0,0,0,0.9)'; ctx.lineJoin = 'round'; ctx.strokeText(ln, c.width / 2, y); }
+    ctx.fillStyle = st.color || '#fff';
+    ctx.fillText(ln, c.width / 2, y);
+  });
+  return { canvas: c, fs, st };
+}
+
+if ($('#btn-addcap')) $('#btn-addcap').onclick = addCaptionAtPlayhead;
 
 </script>
 </body>
