@@ -4019,9 +4019,16 @@ paintTimeline();
       if (V33.drag && V33.drag.item === c) return;
       const lt = localAt(c, S.t || 0);
       Object.keys(c.kf).forEach((p) => {
+        if (p === 'x' || p === 'y') return;
         const v = kfVal(c, p, lt);
         if (v != null) { c.tf = c.tf || { s: 1, x: 0.5, y: 0.5, rot: 0, op: 1 }; c.tf[p] = v; }
       });
+      if (c.kf.x || c.kf.y) {
+        const q = posAt(c, lt);
+        c.tf = c.tf || { s: 1, x: 0.5, y: 0.5, rot: 0, op: 1 };
+        if (q.x != null) c.tf.x = q.x;
+        if (q.y != null) c.tf.y = q.y;
+      }
     });
     (S.caps || []).forEach((c) => {
       if (!c.kf) return;
@@ -4114,8 +4121,56 @@ paintTimeline();
     if (!it) return null;
     const lt = localAt(it, tAbs);
     const out = { t: lt, base: { ...tfOf(it) } };
-    PROPS.forEach((p) => { const v = kfVal(it, p, lt); if (v != null) out[p] = v; });
+    PROPS.forEach((p) => {
+      if (p === 'x' || p === 'y') return;
+      const v = kfVal(it, p, lt);
+      if (v != null) out[p] = v;
+    });
+    if (it.kf && (it.kf.x || it.kf.y)) { const q = posAt(it, lt); if (q.x != null) out.x = q.x; if (q.y != null) out.y = q.y; }
     return out;
+  };
+
+  /* ---- spatial position: bezier handles between position stops ---- */
+  function posStops(it) {
+    const X = sorted(it, 'x');
+    if (X.length < 2) return null;
+    return X.map((k) => ({ t: k.t, x: k.v, y: kfVal(it, 'y', k.t), h: k.h || null, hi: k.hi || null, e: k.e || 'linear' }));
+  }
+  function hasCurve(it) {
+    const st = posStops(it);
+    return !!st && st.some((k) => k.h || k.hi);
+  }
+  function bez(u, a, b, c, d) { const m = 1 - u; return m * m * m * a + 3 * m * m * u * b + 3 * m * u * u * c + u * u * u * d; }
+  function posAt(it, t) {
+    const st = posStops(it);
+    if (!st) return { x: kfVal(it, 'x', t), y: kfVal(it, 'y', t) };
+    if (t <= st[0].t) return { x: st[0].x, y: st[0].y };
+    const last = st[st.length - 1];
+    if (t >= last.t) return { x: last.x, y: last.y };
+    for (let i = 0; i < st.length - 1; i++) {
+      const a = st[i], b = st[i + 1];
+      if (t >= a.t && t <= b.t) {
+        const f = (t - a.t) / (b.t - a.t || 1);
+        const e = a.e === 'hold' ? 0 : a.e === 'ease' ? easeF(f) : f;
+        if (!a.h && !b.hi) return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e };
+        const p1x = a.h ? a.x + a.h.dx : a.x, p1y = a.h ? a.y + a.h.dy : a.y;
+        const p2x = b.hi ? b.x + b.hi.dx : b.x, p2y = b.hi ? b.y + b.hi.dy : b.y;
+        return { x: bez(e, a.x, p1x, p2x, b.x), y: bez(e, a.y, p1y, p2y, b.y) };
+      }
+    }
+    return { x: last.x, y: last.y };
+  }
+  window.__posAt = (id, tAbs) => { const it = (S.clips || []).find((c) => c.id === id); if (!it) return null; return posAt(it, localAt(it, tAbs)); };
+  window.__kfSetHandle = (id, tStop, dx, dy) => {
+    const it = (S.clips || []).find((c) => c.id === id);
+    if (!it) return null;
+    const k = (it.kf.x || []).find((x) => Math.abs(x.t - tStop) < 0.05);
+    if (!k) return null;
+    k.h = { dx, dy };
+    const nx = (it.kf.x || []).filter((x) => x.t > k.t).sort((a, b) => a.t - b.t)[0];
+    if (nx && !nx.hi) nx.hi = { dx: -dx / 2, dy: -dy / 2 };
+    applyKFs(); paintTimeline();
+    return { t: k.t, h: k.h, next: nx ? { t: nx.t, hi: nx.hi } : null };
   };
 
   /* the monitor paints from the live playhead, so resolve before every frame */
@@ -4175,6 +4230,91 @@ paintTimeline();
     seek(target); paintTimeline();
     status('رحت لكي فريم عند ' + target.toFixed(2) + 'ث');
   }
+
+  /* ---- motion path with draggable bezier handles on the monitor ---- */
+  function pathPts(cv, it) {
+    const box = frameBox(cv);
+    const st = posStops(it);
+    if (!st) return null;
+    const tl = timed().find((x) => x.id === it.id);
+    const dur = tl ? tl.dur : st[st.length - 1].t;
+    const N = 48;
+    const line = [];
+    for (let i = 0; i <= N; i++) {
+      const q = posAt(it, (dur * i) / N);
+      line.push({ x: box.x + q.x * box.w, y: box.y + q.y * box.h });
+    }
+    const stops = st.map((k) => {
+      const hp = k.h ? { x: box.x + (k.x + k.h.dx) * box.w, y: box.y + (k.y + k.h.dy) * box.h } : { x: box.x + k.x * box.w, y: box.y + k.y * box.h };
+      return { t: k.t, x: box.x + k.x * box.w, y: box.y + k.y * box.h, hx: hp.x, hy: hp.y, hasH: !!k.h };
+    });
+    return { line, stops, box };
+  }
+  function drawPath(ctx, cv) {
+    const it = (S.clips || []).find((c) => c.id === S.sel);
+    if (!it || !it.kf) return;
+    const P = pathPts(cv, it);
+    if (!P) return;
+    ctx.save();
+    ctx.lineWidth = Math.max(1.5, cv.width / 420);
+    ctx.strokeStyle = 'rgba(240,180,41,.9)';
+    ctx.beginPath();
+    P.line.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.stroke();
+    P.stops.forEach((s) => {
+      ctx.fillStyle = '#f0b429';
+      ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(3, cv.width / 220), 0, 6.284); ctx.fill();
+      ctx.strokeStyle = 'rgba(240,180,41,.75)';
+      ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.hx, s.hy); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.fillStyle = s.hasH ? '#fff' : 'rgba(255,255,255,.35)';
+      const r = Math.max(3.5, cv.width / 200);
+      ctx.beginPath(); ctx.rect(s.hx - r, s.hy - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
+    });
+    ctx.restore();
+  }
+  const _drawPath = V33.draw;
+  V33.draw = function (ctx, cv) {
+    const r = _drawPath.apply(this, arguments);
+    try { drawPath(ctx, cv); } catch (e) {}
+    return r;
+  };
+  (function wireHandles() {
+    const cv = document.getElementById('pv');
+    if (!cv) return;
+    let drag = null;
+    cv.addEventListener('pointerdown', (e) => {
+      const it = (S.clips || []).find((c) => c.id === S.sel);
+      if (!it || !it.kf || !posStops(it)) return;
+      const r = cv.getBoundingClientRect();
+      const x = (e.clientX - r.left) * (cv.width / r.width);
+      const y = (e.clientY - r.top) * (cv.height / r.height);
+      const P = pathPts(cv, it);
+      if (!P) return;
+      const near = P.stops.find((s) => Math.hypot(x - s.hx, y - s.hy) < Math.max(9, cv.width / 60));
+      if (!near) return;
+      const k = (it.kf.x || []).find((q) => Math.abs(q.t - near.t) < 0.05);
+      if (!k) return;
+      drag = { it, k, box: P.box, sx: k.x, sy: k.y };
+      if (!k.h) k.h = { dx: 0.001, dy: 0 };
+      e.stopPropagation(); e.preventDefault();
+    }, true);
+    window.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const r = cv.getBoundingClientRect();
+      const x = (e.clientX - r.left) * (cv.width / r.width);
+      const y = (e.clientY - r.top) * (cv.height / r.height);
+      drag.k.h = { dx: (x - (drag.box.x + drag.k.v * drag.box.w)) / drag.box.w, dy: (y - (drag.box.y + kfVal(drag.it, 'y', drag.k.t) * drag.box.h)) / drag.box.h };
+      applyKFs();
+      e.stopPropagation(); e.preventDefault();
+    }, true);
+    window.addEventListener('pointerup', () => {
+      if (!drag) return;
+      const nx = (drag.it.kf.x || []).filter((q) => q.t > drag.k.t).sort((a, b) => a.t - b.t)[0];
+      if (nx) nx.hi = { dx: -drag.k.h.dx / 2, dy: -drag.k.h.dy / 2 };
+      drag = null; applyKFs(); paintTimeline(); renderProps();
+      status('اتظبط منحنى الحركة — بيتصدّر مع الفيديو');
+    }, true);
+  })();
 
   /* ---- copy / paste a whole keyframe set ---- */
   let kfClip = null;
