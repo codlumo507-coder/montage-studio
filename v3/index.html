@@ -3429,10 +3429,21 @@ function audioRefresh() {
   });
   monGain.gain.value = monMuted ? 0 : monVol;
 }
-window.addEventListener('pointerdown', () => {
+function audioKick() {
   const ctx = audioInit();
   if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
-}, { capture: true });
+}
+window.addEventListener('pointerdown', audioKick, { capture: true });
+document.addEventListener('click', audioKick, { capture: true });
+document.addEventListener('keydown', audioKick, { capture: true });
+/* start the audio graph whenever playback starts, whatever triggered it */
+const _playV39 = play;
+play = function () {
+  audioKick();
+  const r = _playV39.apply(null, arguments);
+  setTimeout(audioRefresh, 60);
+  return r;
+};
 setInterval(audioRefresh, 90);
 setInterval(() => { if (AC && AC.state === 'running' && S.playing) audioRefresh(); }, 250);
 
