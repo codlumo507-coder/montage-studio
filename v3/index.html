@@ -444,6 +444,12 @@ body{background:#1d1d1d}
 .tl-area .track[data-kind="audio"]{height:34px}
 .tl-area .track[data-kind="cap"]{height:34px}
 
+/* ===== v38b: timeline runs left to right like Premiere, interface text stays Arabic ===== */
+.tl-wrap,.tl-grid,.tl-body,.tl-heads,.tl-area .track,.tl-area .ruler{direction:ltr!important}
+#ruler,#playhead{touch-action:none}
+#playhead::after{content:'';position:absolute;top:0;bottom:0;left:-6px;width:13px;cursor:ew-resize}
+#ruler{cursor:ew-resize}
+
 </style>
 </head>
 <body data-mob="monitor">
@@ -3196,10 +3202,14 @@ paintTimeline();
       updateClock();
       e.preventDefault();
     };
-    let on = false;
-    const start = (e) => { on = true; drag(e); try { body.setPointerCapture(e.pointerId); } catch (err) {} };
-    const move = (e) => { if (on) drag(e); };
-    const end = () => { on = false; };
+    let on = false, pid = null;
+    const start = (e) => {
+      on = true; pid = e.pointerId;
+      try { body.setPointerCapture(pid); } catch (err) {}
+      drag(e);
+    };
+    const move = (e) => { if (on) { drag(e); e.preventDefault(); } };
+    const end = () => { on = false; try { if (pid != null) body.releasePointerCapture(pid); } catch (err) {} pid = null; };
     [ph, $1('#ruler')].forEach((el) => {
       if (!el) return;
       el.addEventListener('pointerdown', start);
