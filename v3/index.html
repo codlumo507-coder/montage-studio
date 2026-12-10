@@ -1570,7 +1570,7 @@ async function exportVideo() {
       } else {
         F.push(`[bg${i}]null[v${i}]`);
       }
-      if (!c.gap && si != null && metas[si] && metas[si].hasAudio && trkAudioOk(c)) {
+      if (!c.gap && !c.audioDetached && si != null && metas[si] && metas[si].hasAudio && trkAudioOk(c)) {
         F.push(`[${si}:a]atrim=start=${c.start.toFixed(3)}:end=${c.end.toFixed(3)},asetpts=PTS-STARTPTS,volume=${window.__clipVol ? window.__clipVol(c) : 1}[a${i}]`);
       } else {
         F.push(`anullsrc=r=48000:cl=stereo,atrim=0:${d},asetpts=PTS-STARTPTS[a${i}]`);
@@ -3327,17 +3327,22 @@ function snapTargets(exceptId) {
 }
 function snapPos(pos, clip) {
   if (typeof V31 === 'undefined' || !V31.snap) return { pos: pos, at: null };
-  const tol = 10 / S.pxPerSec;
-  let best = null, bd = tol;
+  const tol = 12 / S.pxPerSec;
+  const dur = clip && clip.dur ? clip.dur : 0;
+  let best = null, bd = tol, shift = 0;
   snapTargets(clip && clip.id).forEach((t) => {
-    const d = Math.abs(t - pos);
-    if (d < bd) { bd = d; best = t; }
+    const ds = Math.abs(t - pos);
+    if (ds < bd) { bd = ds; best = t; shift = 0; }
+    if (dur) {
+      const de = Math.abs(t - (pos + dur));
+      if (de < bd) { bd = de; best = t; shift = -dur; }
+    }
   });
-  return best == null ? { pos: pos, at: null } : { pos: best, at: best };
+  return best == null ? { pos: pos, at: null } : { pos: Math.max(0, best + shift), at: best };
 }
 function snapEdge(val, clip) {
   if (typeof V31 === 'undefined' || !V31.snap) return val;
-  const tol = 10 / S.pxPerSec;
+  const tol = 12 / S.pxPerSec;
   let best = val, bd = tol;
   snapTargets(clip && clip.id).forEach((t) => {
     const d = Math.abs(t - val);
@@ -3408,6 +3413,7 @@ function drawSnapLine() {
 let AC = null, monGain = null, anNode = null, aNodes = null, monMuted = false, monVol = 1;
 function clipGainValue(c) {
   if (!c) return 0;
+  if (c.audioDetached) return 0;
   const t = (S.tracks || []).find((x) => x.id === c.track) || {};
   const solos = (S.tracks || []).filter((x) => x.kind === 'video' && x.solo);
   if (t.muted) return 0;
@@ -3755,6 +3761,48 @@ paintTimeline();
   };
   applyWidths();
   window.addEventListener('resize', applyWidths);
+})();
+
+/* ===== v42b: detached audio clips make their own sound, and the snap line is always drawn ===== */
+(function v42b() {
+  const els = {};
+  function detachedRefresh() {
+    if (typeof AC === 'undefined' || !AC || !monGain) return;
+    const list = (S.clips || []).filter((c) => c.kind === 'audio');
+    list.forEach((c) => {
+      let n = els[c.id];
+      if (!n) {
+        if (!c.url) return;
+        try {
+          const el = document.createElement('audio');
+          el.src = c.url; el.preload = 'auto'; el.muted = false;
+          el.style.display = 'none';
+          document.body.appendChild(el);
+          const g = AC.createGain();
+          const src = AC.createMediaElementSource(el);
+          src.connect(g); g.connect(monGain);
+          n = els[c.id] = { el, g };
+        } catch (e) { return; }
+      }
+      const tl = timed().find((x) => x.id === c.id);
+      const inside = tl && S.t >= tl.tl0 - 0.02 && S.t < tl.tl1;
+      n.g.gain.value = inside ? clipGainValue(c) : 0;
+      if (inside) {
+        const want = c.start + (S.t - tl.tl0);
+        if (Math.abs(n.el.currentTime - want) > 0.25) n.el.currentTime = want;
+        if (S.playing) n.el.play().catch(() => {}); else if (!n.el.paused) n.el.pause();
+      } else if (!n.el.paused) n.el.pause();
+    });
+  }
+  const _refresh = audioRefresh;
+  audioRefresh = function () { _refresh.apply(null, arguments); detachedRefresh(); };
+  setInterval(detachedRefresh, 120);
+
+  const _paint = paintTimeline;
+  paintTimeline = function () {
+    _paint.apply(null, arguments);
+    try { drawSnapLine(); } catch (e) {}
+  };
 })();
 
 </script>
