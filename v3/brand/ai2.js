@@ -267,7 +267,7 @@
           var chain=Promise.resolve(res.proj);
           brs.forEach(function(x){
             var v=x.clipPick,url=v?v.url:null;
-            if(!url){chain=chain.then(function(pp){return brollFetch(x.a.query).then(function(list){return list[0]?addBroll(pp,list[0].url,x.a.at,x.a.dur):pp;});});}
+            if(!url){chain=chain.then(function(pp){return brollFetch(x.a.query).then(function(list){if(!list||!list.length)throw new Error('مفيش مشهد بديل لـ «'+x.a.query+'» — دوّر واختار واحد بنفسك');return addBroll(pp,list[0].url,x.a.at,x.a.dur);});});}
             else chain=chain.then(function(pp){return addBroll(pp,url,x.a.at,x.a.dur);});
           });
           chain.then(function(pp){return prepSources(pp);}).then(function(pp){return window.__proj.apply(pp);}).then(function(){
