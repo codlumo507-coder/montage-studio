@@ -48,14 +48,14 @@
     return L.join("\n");
   }
   function build(p,instr,skills){
-    var sys="أنت مساعد مونتاج جوه محرر فيديو عربي. بتنفّذ طلب المستخدم على المشروع وترجع JSON فيه reply (سطر أو اتنين بالعربي المصري تشرح اللي هتعمله) و actions (خطوات محددة).\nأنواع الـ actions المسموحة فقط:\n- trim: تعديل بداية/نهاية مقطع موجود (clip رقمه، start، end بالثواني على السورس).\n- caption: إضافة كابشن (t0, t1, text) بالعربي.\n- text: إضافة نص على الفريم (t0,t1,text,pos: top|middle|bottom,size بالبكسل,color hex).\n- broll: مشهد بديل (at بالثانية على التايملاين، dur من 1.5 ل 4، query كلمات إنجليزي محددة للمشهد).\nقواعد: الأرقام ثواني عشرية. متعملش أكتر من 6 خطوات. متضيفش كلام من عندك في الكابشن. لو الطلب مش واضح ارجع actions فاضية و اسأل في reply.\n";
+    var sys="أنت مساعد مونتاج جوه محرر فيديو عربي. بتنفّذ طلب المستخدم على المشروع وترجع JSON فيه reply (سطر أو اتنين بالعربي المصري تشرح اللي هتعمله) و actions (خطوات محددة).\nأنواع الـ actions المسموحة فقط، وكل action لازم يكون فيه كل حقوله:\n- trim: {type:'trim', clip: رقم المقطع, start: رقم, end: رقم, reason}. start و end بالثواني على السورس، و end لازم يكون رقم فعلي مش فاضي.\n- caption: {type:'caption', t0, t1, text, reason}.\n- text: {type:'text', t0, t1, text, pos: top|middle|bottom, size: رقم بالبكسل, color: #rrggbb, reason}.\n- broll: {type:'broll', at, dur, query, reason}. dur من 1.5 ل 4، query كلمتين إنجليزي محددين.\nقواعد: نفّذ كل حاجة في الطلب، كل جزء من الطلب = action لوحده، ومتسيبش حقل ناقص. الأرقام ثواني عشرية محسوبة من بيانات المشروع فوق. متعملش أكتر من 6 خطوات. متضيفش كلام من عندك في الكابشن. لو الطلب مش واضح ارجع actions فاضية واسأل في reply.\n";
     var sk=skills.filter(function(s){return s.on;}).map(function(s){return "- "+s.name+": "+s.text;}).join("\n");
     if(sk) sys+="\nمهارات مفعّلة لازم تلتزم بها في كل خطوة:\n"+sk+"\n";
     sys+="\n"+summary(p)+"\n\nطلب المستخدم: "+(instr||"");
     return {contents:[{parts:[{text:sys}]}],generationConfig:{temperature:0.25,responseMimeType:"application/json",responseSchema:SCHEMA}};
   }
   function describe(a){
-    if(a.type==="trim")return "قص المقطع #"+a.clip+" من "+a.start+" ل "+a.end+" ثانية";
+    if(a.type==="trim")return "قص المقطع #"+a.clip+" من "+(a.start!=null?a.start:"?")+" ل "+(a.end!=null?a.end:"?")+" ثانية";
     if(a.type==="caption")return "كابشن "+a.t0+"–"+a.t1+"s: "+a.text;
     if(a.type==="text")return "نص "+(a.pos||"middle")+" "+a.t0+"–"+a.t1+"s: "+a.text;
     if(a.type==="broll")return "مشهد بديل عند "+a.at+"s لمدة "+a.dur+"s: "+a.query;
@@ -66,7 +66,7 @@
     q.clips=q.clips||[];q.caps=q.caps||[];q.gfx=q.gfx||[];
     var n=Date.now()%1e6, notes=[];
     acts.forEach(function(a,k){
-      if(a.type==="trim"&&q.clips[a.clip]){var c=q.clips[a.clip];if(isFinite(a.start))c.start=+a.start;if(isFinite(a.end))c.end=+a.end;if(c.end<=c.start)c.end=c.start+0.5;notes.push("قص");}
+      if(a.type==="trim"&&q.clips[a.clip]){var c=q.clips[a.clip];if(isFinite(a.start))c.start=+a.start;if(isFinite(a.end))c.end=+a.end;else notes.push("قص ناقص");if(c.end<=c.start)c.end=c.start+0.5;if(isFinite(a.end))notes.push("قص");}
       else if(a.type==="caption"){q.caps.push({id:"ai"+(n+k),t0:+a.t0,t1:+a.t1,text:a.text||"",style:null});notes.push("كابشن");}
       else if(a.type==="text"){
         var y=a.pos==="top"?0.16:(a.pos==="bottom"?0.82:0.5);
