@@ -120,6 +120,8 @@
     if(sc){sc.style.display=on?"none":"";var sp=sc.nextElementSibling;if(sp&&sp.classList&&sp.classList.contains("split"))sp.style.display=on?"none":"";}
     var pane=document.querySelector(".bin.pane");
     if(pane)pane.style.overflow=on?"auto":"";
+    var col=document.querySelector(".col.col-left");
+    if(col){col.style.width=on?"340px":"";col.style.minWidth=on?"340px":"";}
   }
   function mount(){
     if(document.getElementById("ai2-box"))return true;
