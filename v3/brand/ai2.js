@@ -52,7 +52,7 @@
     return L.join("\n");
   }
   function build(p,instr,skills){
-    var sys="أنت مساعد مونتاج جوه محرر فيديو عربي. بتنفّذ طلب المستخدم على المشروع وترجع JSON فيه reply (سطر أو اتنين بالعربي المصري تشرح اللي هتعمله) و actions (خطوات محددة).\nأنواع الـ actions المسموحة فقط، وكل action لازم يكون فيه كل حقوله:\n- trim: {type:'trim', clip: رقم المقطع, start: رقم, end: رقم, reason}. start و end بالثواني على السورس، و end لازم يكون رقم فعلي مش فاضي.\n- caption: {type:'caption', t0, t1, text, reason}.\n- text: {type:'text', t0, t1, text, pos: top|middle|bottom, size: رقم بالبكسل, color: #rrggbb, reason}.\n- broll: {type:'broll', at, dur, query, reason}. dur من 1.5 ل 4، query كلمتين إنجليزي محددين.\nقواعد: نفّذ كل حاجة في الطلب، كل جزء من الطلب = action لوحده، ومتسيبش حقل ناقص. الأرقام ثواني عشرية محسوبة من بيانات المشروع فوق. متعملش أكتر من 6 خطوات. متضيفش كلام من عندك في الكابشن. لو الطلب مش واضح ارجع actions فاضية واسأل في reply.\n";
+    var sys="أنت مساعد مونتاج جوه محرر فيديو عربي. بتنفّذ طلب المستخدم على المشروع وترجع JSON فيه reply (سطر أو اتنين بالعربي المصري تشرح اللي هتعمله) و actions (خطوات محددة).\nأنواع الـ actions المسموحة فقط، وكل action لازم يكون فيه كل حقوله:\n- trim: {type:'trim', clip: رقم المقطع, start: رقم, end: رقم, reason}. start و end بالثواني على السورس، و end لازم يكون رقم فعلي مش فاضي.\n- caption: {type:'caption', t0, t1, text, reason}.\n- text: {type:'text', t0, t1, text, pos: top|middle|bottom, size: رقم بالبكسل, color: #rrggbb, reason}.\n- broll: {type:'broll', at, dur, query, reason}. dur من 1.5 ل 4، query كلمتين إنجليزي محددين.\nقواعد: reply فيه سطر أو اتنين بس، ومتكتبش فيه أي تغيير مش موجود في actions. نفّذ كل حاجة في الطلب، كل جزء من الطلب = action لوحده، ومتسيبش حقل ناقص. الأرقام ثواني عشرية محسوبة من بيانات المشروع فوق. متعملش أكتر من 6 خطوات. متضيفش كلام من عندك في الكابشن. لو الطلب مش واضح ارجع actions فاضية واسأل في reply.\n";
     var sk=skills.filter(function(s){return s.on;}).map(function(s){return "- "+s.name+": "+s.text;}).join("\n");
     if(sk) sys+="\nمهارات مفعّلة لازم تلتزم بها في كل خطوة:\n"+sk+"\n";
     sys+="\n"+summary(p)+"\n\nطلب المستخدم: "+(instr||"");
@@ -181,66 +181,127 @@
     }
     add.onclick=function(){openEditor(null);};
     drawSkills();
-    run.onclick=function(){
-      var instr=ta.value.trim();
-      if(!instr){st.textContent="اكتب طلب الأول";return;}
-      if(!key()){st.textContent="محتاج مفتاح Google الأول";return;}
-      var p=window.__proj.snapshot();
-      run.disabled=true; st.textContent="بفكر..."; plan.innerHTML="";
-      callGemini(build(p,instr,loadSkills())).then(function(txt){
-        var j=JSON.parse(txt);
-        st.textContent="";
-        var acts=(j.actions||[]).map(function(a){return {a:a,on:true,clipPick:null};});
-        var box2=el("div","plan");
-        box2.appendChild(el("div",null,j.reply||""));
-        if(!acts.length){box2.appendChild(el("div","why","مفيش خطوات مقترحة."));plan.appendChild(box2);return;}
-        acts.forEach(function(it){
-          var row2=el("div","act");
-          var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=true; cb.onchange=function(){it.on=cb.checked;};
-          row2.appendChild(cb);
-          var d=el("div","d"); d.appendChild(el("div",null,describe(it.a)));
-          if(it.a.reason)d.appendChild(el("div","why",it.a.reason));
-          if(it.a.type==="broll"){
-            var br=el("div","row"); var find=el("button",null,"دوّر على مشاهد");
-            var res=el("div","row");
-            find.onclick=function(){
-              find.disabled=true;res.innerHTML="بيدوّر...";
-              brollFetch(it.a.query).then(function(list){
-                res.innerHTML="";
-                if(!list.length){res.textContent="مفيش نتايج";return;}
-                list.forEach(function(v){
-                  var card=el("div","row");
-                  var im=document.createElement("img"); im.className="th"; im.src=v.thumb; im.loading="lazy";
-                  card.appendChild(im);
-                  var b=el("button",null,"اختار"); b.onclick=function(){it.clipPick=v;[].forEach.call(res.children,function(c){c.style.outline="";});card.style.outline="2px solid #2563eb";};
-                  card.appendChild(b); res.appendChild(card);
-                });
-              }).catch(function(e){res.textContent=e.message;});
-            };
-            br.appendChild(find); d.appendChild(br); d.appendChild(res);
-          }
-          row2.appendChild(d); box2.appendChild(row2);
+    var VERBS=/^(حط|ضيف|أضف|اضف|زوّد|زود|اعمل|اقصر|قص|اقطع|شيل|احذف|غير|غيّر|حول|ساوي|نضف|ظبط|اضبط|كابشن|علق|صحح|بدل|بدّل)/;
+    function splitInstr(t){
+      var raw=String(t||"").split(/[،,؛\n+]| ثم | كمان | وبعدين | بعدين /);
+      var out=[];
+      raw.forEach(function(seg){
+        var words=seg.trim().split(/\s+/),cur=[];
+        words.forEach(function(w,i){
+          if(i>0&&/^و/.test(w)&&VERBS.test(w.slice(1))&&cur.length){out.push(cur.join(" "));cur=[w.slice(1)];}
+          else cur.push(w);
         });
+        if(cur.length)out.push(cur.join(" "));
+      });
+      var res=out.map(function(s){return s.trim();}).filter(function(s){return s.split(/\s+/).length>=2;});
+      return res.length?res:[String(t||"").trim()];
+    }
+    var KINDS=[{k:"broll",re:/مشهد بديل|b-?roll|برول/i},{k:"caption",re:/كابشن|سبتايتل|ترجمة|تترجم/i},{k:"trim",re:/اقصر|قص|اقطع|اختصار|اختصر|trim/i},{k:"text",re:/حط كلمة|نص|عنوان|كلمة/i}];
+    function missedKinds(reply,acts){
+      var have={};(acts||[]).forEach(function(a){have[a.type]=1;});
+      var miss=[];
+      KINDS.forEach(function(x){if(x.re.test(reply||"")&&!have[x.k])miss.push(x.k);});
+      return miss;
+    }
+    var STATE={items:[],fails:[],reply:""};
+    function labelFor(k){return k==="broll"?"مشهد بديل":k==="caption"?"كابشن":k==="trim"?"قص":k==="text"?"نص":k;}
+    function actRow(it){
+      var row2=el("div","act");
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=true; cb.onchange=function(){it.on=cb.checked;};
+      row2.appendChild(cb);
+      var d=el("div","d"); d.appendChild(el("div",null,describe(it.a)));
+      if(it.a.reason)d.appendChild(el("div","why",it.a.reason));
+      if(it.a.type==="broll"){
+        var br=el("div","row"); var find=el("button",null,"دوّر على مشاهد");
+        var res=el("div","row");
+        find.onclick=function(){
+          find.disabled=true;res.innerHTML="بيدوّر...";
+          brollFetch(it.a.query).then(function(list){
+            res.innerHTML="";
+            if(!list.length){res.textContent="مفيش نتايج";return;}
+            list.forEach(function(v){
+              var card=el("div","row");
+              var im=document.createElement("img"); im.className="th"; im.src=v.thumb; im.loading="lazy";
+              card.appendChild(im);
+              var b=el("button",null,"اختار"); b.onclick=function(){it.clipPick=v;[].forEach.call(res.children,function(c){c.style.outline="";});card.style.outline="2px solid #2563eb";};
+              card.appendChild(b); res.appendChild(card);
+            });
+          }).catch(function(e){res.textContent=e.message;});
+        };
+        br.appendChild(find); d.appendChild(br); d.appendChild(res);
+      }
+      row2.appendChild(d); return row2;
+    }
+    function render(){
+      plan.innerHTML="";
+      var box2=el("div","plan");
+      if(STATE.reply)box2.appendChild(el("div",null,STATE.reply));
+      if(!STATE.items.length&&!STATE.fails.length)box2.appendChild(el("div","why","مفيش خطوات مقترحة."));
+      STATE.items.forEach(function(it){box2.appendChild(actRow(it));});
+      STATE.fails.forEach(function(f){
+        var row2=el("div","act");
+        var d=el("div","d");
+        d.appendChild(el("div","bad","لم يتطبق: "+f.label));
+        if(f.reply)d.appendChild(el("div","why",f.reply));
+        var rb=el("button",null,"أعد المحاولة");
+        rb.onclick=function(){
+          rb.disabled=true; rb.textContent="بفكر...";
+          callGemini(build(window.__proj.snapshot(),f.part,loadSkills())).then(function(txt){
+            var j=JSON.parse(txt),acts=j.actions||[];
+            if(!acts.length){rb.textContent="لسه مفيش خطوات — جرّب تصيغها أوضح";rb.disabled=false;return;}
+            var idx=STATE.fails.indexOf(f); if(idx>=0)STATE.fails.splice(idx,1);
+            acts.forEach(function(a){STATE.items.push({a:a,on:true,clipPick:null});});
+            render();
+          }).catch(function(e){rb.textContent="وقف: "+e.message;rb.disabled=false;});
+        };
+        d.appendChild(rb); row2.appendChild(d); box2.appendChild(row2);
+      });
+      if(STATE.items.length){
         var go=el("button","pri","طبّق المعتمد");
         go.onclick=function(){
-          var chosen=acts.filter(function(x){return x.on;}).map(function(x){return x.a;});
+          var chosen=STATE.items.filter(function(x){return x.on;}).map(function(x){return x.a;});
           go.disabled=true; st.textContent="بطبّق...";
           var p2=window.__proj.snapshot();
           var res=applyPlan(p2,chosen);
-          var brs=acts.filter(function(x){return x.on&&x.a.type==="broll";});
+          var brs=STATE.items.filter(function(x){return x.on&&x.a.type==="broll";});
           var chain=Promise.resolve(res.proj);
           brs.forEach(function(x){
-            var v=x.clipPick;
-            var url=v?v.url:null;
+            var v=x.clipPick,url=v?v.url:null;
             if(!url){chain=chain.then(function(pp){return brollFetch(x.a.query).then(function(list){return list[0]?addBroll(pp,list[0].url,x.a.at,x.a.dur):pp;});});}
             else chain=chain.then(function(pp){return addBroll(pp,url,x.a.at,x.a.dur);});
           });
           chain.then(function(pp){return prepSources(pp);}).then(function(pp){return window.__proj.apply(pp);}).then(function(){
-            st.textContent="اتطبّق ✓"; plan.innerHTML="";
+            st.textContent="اتطبّق ✓"; STATE={items:[],fails:[],reply:""}; plan.innerHTML="";
           }).catch(function(e){st.textContent="وقف: "+e.message;go.disabled=false;});
         };
-        box2.appendChild(go); plan.appendChild(box2);
-      }).catch(function(e){st.textContent="مشكلة: "+e.message;}).then(function(){run.disabled=false;});
+        box2.appendChild(go);
+      }
+      plan.appendChild(box2);
+    }
+    run.onclick=function(){
+      var instr=ta.value.trim();
+      if(!instr){st.textContent="اكتب طلب الأول";return;}
+      if(!key()){st.textContent="محتاج مفتاح Google الأول";return;}
+      var parts=splitInstr(instr);
+      run.disabled=true;
+      st.textContent=parts.length>1?("بفكر في "+parts.length+" طلبات، واحد ورا التاني..."):"بفكر...";
+      plan.innerHTML="";
+      STATE={items:[],fails:[],reply:""};
+      var chain=Promise.resolve();
+      parts.forEach(function(part){
+        chain=chain.then(function(){
+          return callGemini(build(window.__proj.snapshot(),part,loadSkills())).then(function(txt){
+            var j=JSON.parse(txt),acts=j.actions||[],rep=j.reply||"";
+            if(rep)STATE.reply+=(STATE.reply?"\n":"")+(parts.length>1?"• "+rep:rep);
+            acts.forEach(function(a){STATE.items.push({a:a,on:true,clipPick:null});});
+            if(!acts.length)STATE.fails.push({part:part,label:part.length>60?part.slice(0,60)+"…":part,reply:rep});
+            missedKinds(rep,acts).forEach(function(k){
+              if(acts.length)STATE.fails.push({part:part,label:labelFor(k)+" (الموديل قاله ومعملوش)",reply:rep});
+            });
+          }).catch(function(e){STATE.fails.push({part:part,label:part.length>60?part.slice(0,60)+"…":part,reply:"خطأ: "+e.message});});
+        });
+      });
+      chain.then(function(){st.textContent="";render();}).then(function(){run.disabled=false;});
     };
     return true;
   }
