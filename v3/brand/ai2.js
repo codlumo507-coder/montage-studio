@@ -37,7 +37,7 @@
       t0:{type:"NUMBER"}, t1:{type:"NUMBER"}, text:{type:"STRING"},
       pos:{type:"STRING"}, size:{type:"NUMBER"}, color:{type:"STRING"},
       at:{type:"NUMBER"}, dur:{type:"NUMBER"}, query:{type:"STRING"}
-    },required:["type"]}}
+    },required:["type","end"]}}
   },required:["reply","actions"]};
   function summary(p){
     var L=[], clips=(p.clips||[]).map(function(c,i){return "#"+i+" "+c.kind+" "+(c.label||"")+" من "+c.start.toFixed(2)+" ل "+c.end.toFixed(2)+" (pos "+(c.pos||0).toFixed(2)+", مسار "+c.track+")";});
@@ -74,6 +74,15 @@
           kf:{op:[{t:0,v:0,e:"ease"},{t:0.15,v:1,e:"ease"}],s:[{t:0,v:0.8,e:"back"},{t:0.3,v:1,e:"back"}]}});notes.push("نص");}
     });
     return {proj:q,notes:notes};
+  }
+  function prepSources(p){
+    var srcs=(p.sources||[]).filter(function(s){return s&&typeof s.host==="string"&&s.host.indexOf("blob:")===0;});
+    if(!srcs.length)return Promise.resolve(p);
+    return Promise.all(srcs.map(function(s){
+      return fetch(s.host).then(function(r){return r.blob();}).then(function(b){
+        return new Promise(function(res){var fr=new FileReader();fr.onload=function(){s.host=fr.result;res(true);};fr.onerror=function(){res(false);};fr.readAsDataURL(b);});
+      }).catch(function(){return false;});
+    })).then(function(){return p;});
   }
   function brollFetch(query){
     return fetch("https://coverr.co/api/videos?query="+encodeURIComponent(query)+"&page=1").then(function(r){if(!r.ok)throw new Error("بحث المشاهد رجع "+r.status);return r.json();})
@@ -203,7 +212,7 @@
             if(!url){chain=chain.then(function(pp){return brollFetch(x.a.query).then(function(list){return list[0]?addBroll(pp,list[0].url,x.a.at,x.a.dur):pp;});});}
             else chain=chain.then(function(pp){return addBroll(pp,url,x.a.at,x.a.dur);});
           });
-          chain.then(function(pp){return window.__proj.apply(pp);}).then(function(){
+          chain.then(function(pp){return prepSources(pp);}).then(function(pp){return window.__proj.apply(pp);}).then(function(){
             st.textContent="اتطبّق ✓"; plan.innerHTML="";
           }).catch(function(e){st.textContent="وقف: "+e.message;go.disabled=false;});
         };
