@@ -115,6 +115,9 @@
   }
   function syncBin(on){
     ["px-box","mc-box","bin-list"].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=on?"none":"";});
+    var hd=document.querySelector(".bin-head"); if(hd)hd.style.display=on?"none":"";
+    var sc=document.querySelector(".pane.scopes-pane");
+    if(sc){sc.style.display=on?"none":"";var sp=sc.nextElementSibling;if(sp&&sp.classList&&sp.classList.contains("split"))sp.style.display=on?"none":"";}
     var pane=document.querySelector(".bin.pane");
     if(pane)pane.style.overflow=on?"auto":"";
   }
