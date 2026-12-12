@@ -148,7 +148,7 @@
     }catch(e){}
     var box=el("div","ai2 block"); box.id="ai2-box"; box.style.flex="0 0 auto";
     box.appendChild(el("h3",null,"اطلب من الإيجنت"));
-    var hint=el("p","hint","اكتب طلبك عربي أو إنجليزي، وأنا أجهّز الخطوات وأستنى موافقتك.");
+    var hint=el("p","hint","اكتب طلبك، وأنا أجهّز الخطوات وأستنى موافقتك.");
     box.appendChild(hint);
     var ta=el("textarea"); ta.id="ai2-instr"; ta.placeholder="مثال: اقصر الفيديو شوية، حط كابشن للكلام، وزوّد مشهد بديل عند 6 ثواني"; box.appendChild(ta);
     var row=el("div","row");
