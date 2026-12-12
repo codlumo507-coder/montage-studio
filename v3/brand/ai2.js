@@ -6,6 +6,10 @@
   ];
   function loadSkills(){try{var s=JSON.parse(localStorage.getItem(SK_KEY)||"null");if(!s||!s.length){s=SK_SEED.slice();saveSkills(s);}return s;}catch(e){return SK_SEED.slice();}}
   function saveSkills(s){try{localStorage.setItem(SK_KEY,JSON.stringify(s));}catch(e){}}
+  var FILES={};
+  try{document.addEventListener("change",function(e){var t=e.target;if(t&&t.type==="file"&&t.files){for(var i=0;i<t.files.length;i++){FILES[t.files[i].name]=t.files[i];}}},true);}catch(e){}
+  function findFile(name){if(!name)return null;if(FILES[name])return FILES[name];var m=String(name).replace(/^\d+-/,"");if(FILES[m])return FILES[m];for(var k in FILES){if(k.replace(/^\d+-/,"")===m)return FILES[k];}return null;}
+  function toDataUrl(blob){return new Promise(function(res){var fr=new FileReader();fr.onload=function(){res(fr.result);};fr.onerror=function(){res(null);};fr.readAsDataURL(blob);});}
   function key(){try{return localStorage.getItem("geminiKey")||"";}catch(e){return "";}}
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
   function css(){
@@ -55,7 +59,7 @@
     return {contents:[{parts:[{text:sys}]}],generationConfig:{temperature:0.25,responseMimeType:"application/json",responseSchema:SCHEMA}};
   }
   function describe(a){
-    if(a.type==="trim")return "قص المقطع #"+a.clip+" من "+(a.start!=null?a.start:"?")+" ل "+(a.end!=null?a.end:"?")+" ثانية";
+    if(a.type==="trim"){var ok=isFinite(a.start)&&isFinite(a.end);return "قص المقطع #"+(a.clip!=null?a.clip:"?")+" من "+(isFinite(a.start)?a.start:"؟")+" ل "+(isFinite(a.end)?a.end:"؟")+" ثانية"+(ok?"":" — ناقص، مش هيتطبق");}
     if(a.type==="caption")return "كابشن "+a.t0+"–"+a.t1+"s: "+a.text;
     if(a.type==="text")return "نص "+(a.pos||"middle")+" "+a.t0+"–"+a.t1+"s: "+a.text;
     if(a.type==="broll")return "مشهد بديل عند "+a.at+"s لمدة "+a.dur+"s: "+a.query;
@@ -66,7 +70,7 @@
     q.clips=q.clips||[];q.caps=q.caps||[];q.gfx=q.gfx||[];
     var n=Date.now()%1e6, notes=[];
     acts.forEach(function(a,k){
-      if(a.type==="trim"&&q.clips[a.clip]){var c=q.clips[a.clip];if(isFinite(a.start))c.start=+a.start;if(isFinite(a.end))c.end=+a.end;else notes.push("قص ناقص");if(c.end<=c.start)c.end=c.start+0.5;if(isFinite(a.end))notes.push("قص");}
+      if(a.type==="trim"&&q.clips[a.clip]&&isFinite(a.start)&&isFinite(a.end)){var c=q.clips[a.clip];if(isFinite(a.start))c.start=+a.start;if(isFinite(a.end))c.end=+a.end;else {notes.push("قص ناقص");}if(c.end<=c.start)c.end=c.start+0.5;if(isFinite(a.end))notes.push("قص");}
       else if(a.type==="caption"){q.caps.push({id:"ai"+(n+k),t0:+a.t0,t1:+a.t1,text:a.text||"",style:null});notes.push("كابشن");}
       else if(a.type==="text"){
         var y=a.pos==="top"?0.16:(a.pos==="bottom"?0.82:0.5);
@@ -76,12 +80,17 @@
     return {proj:q,notes:notes};
   }
   function prepSources(p){
-    var srcs=(p.sources||[]).filter(function(s){return s&&typeof s.host==="string"&&s.host.indexOf("blob:")===0;});
+    var srcs=(p.sources||[]);
     if(!srcs.length)return Promise.resolve(p);
     return Promise.all(srcs.map(function(s){
-      return fetch(s.host).then(function(r){return r.blob();}).then(function(b){
-        return new Promise(function(res){var fr=new FileReader();fr.onload=function(){s.host=fr.result;res(true);};fr.onerror=function(){res(false);};fr.readAsDataURL(b);});
-      }).catch(function(){return false;});
+      var h=s&&typeof s.host==="string"?s.host:"";
+      if(h.indexOf("data:")===0||h.indexOf("http")===0)return true;
+      if(h.indexOf("blob:")===0){
+        return fetch(h).then(function(r){return r.blob();}).then(toDataUrl).then(function(d){if(d)s.host=d;return !!d;}).catch(function(){return false;});
+      }
+      var f=findFile(s&&s.name);
+      if(f)return toDataUrl(f).then(function(d){if(d)s.host=d;return !!d;});
+      return false;
     })).then(function(){return p;});
   }
   function brollFetch(query){
@@ -106,7 +115,21 @@
   }
   function mount(){
     if(document.getElementById("ai2-box"))return true;
-    var panel=document.getElementById("panel-agent"); if(!panel)return false;
+    var agentPanel=document.getElementById("panel-agent"); if(!agentPanel)return false;
+    var panel=document.getElementById("panel-ai2");
+    if(!panel){
+      panel=document.createElement("div"); panel.className="panel hidden"; panel.id="panel-ai2";
+      agentPanel.parentNode.appendChild(panel);
+      var rail=agentPanel.parentNode;
+      var tab=document.createElement("button");
+      tab.type="button"; tab.className="tab"; tab.dataset.tab="ai2"; tab.textContent="✨ الإيجنت";
+      var anchor=rail.querySelector('.tab[data-tab="agent"]');
+      if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(tab,anchor.nextSibling); else rail.insertBefore(tab,rail.firstChild);
+      tab.onclick=function(){
+        [].forEach.call(document.querySelectorAll(".tab[data-tab]"),function(b){b.classList.toggle("active",b===tab);});
+        [].forEach.call(document.querySelectorAll(".panel"),function(p2){p2.classList.toggle("hidden",p2.id!=="panel-ai2");});
+      };
+    }
     css();
     var box=el("div","ai2 block"); box.id="ai2-box";
     box.appendChild(el("h3",null,"اطلب من الإيجنت"));
@@ -122,7 +145,7 @@
     box.appendChild(el("p","hint","مهارات بتحفظها مرة والذكاء الاصطناعي يلتزم بيها في كل طلب. تقدر تقفلها أو تعدلها."));
     var skBox=el("div"); skBox.id="ai2-skills"; box.appendChild(skBox);
     var add=el("button",null,"+ أضف مهارة"); add.id="ai2-add"; box.appendChild(add);
-    panel.insertBefore(box,panel.firstChild);
+    panel.appendChild(box);
     var editing=null;
     function drawSkills(){
       var s=loadSkills(); skBox.innerHTML="";
