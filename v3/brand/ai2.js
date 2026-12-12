@@ -74,7 +74,7 @@
       else if(a.type==="caption"){q.caps.push({id:"ai"+(n+k),t0:+a.t0,t1:+a.t1,text:a.text||"",style:null});notes.push("كابشن");}
       else if(a.type==="text"){
         var y=a.pos==="top"?0.16:(a.pos==="bottom"?0.82:0.5);
-        q.gfx.push({id:"ait"+(n+k),kind:"text",t0:+a.t0,t1:+a.t1,x:0.5,y:y,w:0.8,h:0.12,s:1,rot:0,op:1,fill:a.color||"#ffffff",stroke:"#000",strokeW:0,text:a.text||"",size:a.size||64,track:"v2",
+        q.gfx.push({id:"ait"+(n+k),kind:"text",t0:+a.t0,t1:+a.t1,x:0.5,y:y,w:0.86,h:0.12,s:1,rot:0,op:1,fill:a.color||"#ffffff",stroke:"#000",strokeW:0,text:a.text||"",size:Math.max(3,Math.min(12,(isFinite(a.size)&&a.size<40)?a.size:6)),track:"v2",
           kf:{op:[{t:0,v:0,e:"ease"},{t:0.15,v:1,e:"ease"}],s:[{t:0,v:0.8,e:"back"},{t:0.3,v:1,e:"back"}]}});notes.push("نص");}
     });
     return {proj:q,notes:notes};
