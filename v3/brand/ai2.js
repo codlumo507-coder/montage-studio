@@ -113,6 +113,11 @@
       return p;
     });
   }
+  function syncBin(on){
+    ["px-box","mc-box","bin-list"].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=on?"none":"";});
+    var pane=document.querySelector(".bin.pane");
+    if(pane)pane.style.overflow=on?"auto":"";
+  }
   function mount(){
     if(document.getElementById("ai2-box"))return true;
     var agentPanel=document.getElementById("panel-agent"); if(!agentPanel)return false;
@@ -128,9 +133,14 @@
       tab.onclick=function(){
         [].forEach.call(document.querySelectorAll(".tab[data-tab]"),function(b){b.classList.toggle("active",b===tab);});
         [].forEach.call(document.querySelectorAll(".panel"),function(p2){p2.classList.toggle("hidden",p2.id!=="panel-ai2");});
+        syncBin(true);
       };
     }
     css();
+    try{
+      var strip=document.querySelector(".tabs");
+      if(strip&&!strip.__ai2w){strip.__ai2w=1;strip.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest(".tab[data-tab]"):null;if(b&&b.dataset.tab!=="ai2")syncBin(false);},true);}
+    }catch(e){}
     var box=el("div","ai2 block"); box.id="ai2-box";
     box.appendChild(el("h3",null,"اطلب من الإيجنت"));
     var hint=el("p","hint","اكتب طلبك بكلامك — عربي أو إنجليزي — وهو يجهز الخطوات ويستنى موافقتك قبل أي تغيير.");
