@@ -14,7 +14,7 @@
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
   function css(){
     var s=document.createElement("style");
-    s.textContent=".ai2{margin:0 0 10px}.ai2 textarea{width:100%;min-height:64px;background:#11151c;color:#e9e4d8;border:1px solid #2a3140;border-radius:8px;padding:8px;font:14px Cairo,system-ui;direction:rtl;resize:vertical}.ai2 .row{display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap}.ai2 button{font:13px Cairo,system-ui;border-radius:8px;border:1px solid #2a3140;background:#1b212b;color:#e9e4d8;padding:6px 10px;cursor:pointer}.ai2 button.pri{background:#2563eb;border-color:#2563eb}.ai2 button:disabled{opacity:.5;cursor:default}.ai2 .sk{border:1px solid #2a3140;border-radius:8px;padding:6px;margin-top:6px;direction:rtl;font:12px Cairo,system-ui}.ai2 .sk b{font-size:13px}.ai2 .sk .txt{color:#9aa3b2;max-height:34px;overflow:hidden}.ai2 .plan{border:1px solid #2a3140;border-radius:8px;margin-top:8px;padding:8px;direction:rtl;font:12px Cairo,system-ui}.ai2 .act{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #222834}.ai2 .act:last-child{border-bottom:0}.ai2 .act .d{flex:1}.ai2 .act .why{color:#8b93a1;font-size:11px}.ai2 .ok{color:#7ee2a8}.ai2 .bad{color:#f08a8a}.ai2 img.th{width:64px;height:38px;object-fit:cover;border-radius:4px}";
+    s.textContent=".ai2{margin:0 0 10px}.ai2 textarea{width:100%;min-height:56px;background:#11151c;color:#e9e4d8;border:1px solid #2a3140;border-radius:8px;padding:8px;font:14px Cairo,system-ui;direction:rtl;resize:vertical}.ai2 .row{display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap}.ai2 button{font:13px Cairo,system-ui;border-radius:8px;border:1px solid #2a3140;background:#1b212b;color:#e9e4d8;padding:6px 10px;cursor:pointer}.ai2 button.pri{background:#2563eb;border-color:#2563eb}.ai2 button:disabled{opacity:.5;cursor:default}.ai2 .sk{border:1px solid #2a3140;border-radius:8px;padding:6px;margin-top:6px;direction:rtl;font:12px Cairo,system-ui}.ai2 .sk b{font-size:13px}.ai2 .sk .txt{color:#9aa3b2;max-height:34px;overflow:hidden}.ai2 .plan{border:1px solid #2a3140;border-radius:8px;margin-top:8px;padding:8px;direction:rtl;font:12px Cairo,system-ui}.ai2 .act{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #222834}.ai2 .act:last-child{border-bottom:0}.ai2 .act .d{flex:1}.ai2 .act .why{color:#8b93a1;font-size:11px}.ai2 .ok{color:#7ee2a8}.ai2 .bad{color:#f08a8a}.ai2 img.th{width:64px;height:38px;object-fit:cover;border-radius:4px}";
     document.head.appendChild(s);
   }
   function callGemini(body){
@@ -144,9 +144,9 @@
       var strip=document.querySelector(".tabs");
       if(strip&&!strip.__ai2w){strip.__ai2w=1;strip.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest(".tab[data-tab]"):null;if(b&&b.dataset.tab!=="ai2")syncBin(false);},true);}
     }catch(e){}
-    var box=el("div","ai2 block"); box.id="ai2-box";
+    var box=el("div","ai2 block"); box.id="ai2-box"; box.style.flex="0 0 auto";
     box.appendChild(el("h3",null,"اطلب من الإيجنت"));
-    var hint=el("p","hint","اكتب طلبك بكلامك — عربي أو إنجليزي — وهو يجهز الخطوات ويستنى موافقتك قبل أي تغيير.");
+    var hint=el("p","hint","اكتب طلبك عربي أو إنجليزي، وأنا أجهّز الخطوات وأستنى موافقتك.");
     box.appendChild(hint);
     var ta=el("textarea"); ta.id="ai2-instr"; ta.placeholder="مثال: اقصر الفيديو شوية، حط كابشن للكلام، وزوّد مشهد بديل عند 6 ثواني"; box.appendChild(ta);
     var row=el("div","row");
